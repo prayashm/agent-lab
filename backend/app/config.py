@@ -30,6 +30,7 @@ class Settings(BaseSettings):
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     workspace_dir: str = "./workspace"
+    api_secret: str = ""  # Shared secret for web→backend auth; empty = disabled
 
     @property
     def workspace_path(self) -> Path:

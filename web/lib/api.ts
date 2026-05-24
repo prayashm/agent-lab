@@ -1,10 +1,13 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? "http://localhost:8000";
 const WS_BASE = process.env.NEXT_PUBLIC_WS_BASE ?? "ws://localhost:8000";
+const API_SECRET = process.env.NEXT_PUBLIC_API_SECRET ?? "";
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (API_SECRET) headers["X-API-Key"] = API_SECRET;
   const r = await fetch(`${API_BASE}${path}`, {
     method,
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: body !== undefined ? JSON.stringify(body) : undefined,
     cache: "no-store",
   });
@@ -63,8 +66,8 @@ export const api = {
     request<Settings>("PATCH", "/api/settings", data),
 
   // WS URL helpers
-  runStreamUrl: (id: string) => `${WS_BASE}/ws/runs/${id}`,
-  allEventsUrl: () => `${WS_BASE}/ws/events`,
+  runStreamUrl: (id: string) => `${WS_BASE}/ws/runs/${id}${API_SECRET ? `?api_key=${API_SECRET}` : ""}`,
+  allEventsUrl: () => `${WS_BASE}/ws/events${API_SECRET ? `?api_key=${API_SECRET}` : ""}`,
 };
 
 export type Agent = {

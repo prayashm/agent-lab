@@ -1,0 +1,34 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "415756ec7149",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    ".env.example",
+    "backend/app/api/schemas.py",
+    "backend/app/api/settings_api.py",
+    "backend/app/config.py",
+    "backend/app/db/models.py",
+    "backend/app/runtime/agent_factory.py",
+    "backend/app/seeds/run.py",
+    "backend/app/temporal_app/activities.py",
+    "backend/app/temporal_app/workflows.py",
+    "web/app/settings/page.tsx"
+  ],
+  "sessions": [
+    {
+      "metadata": "/41/5756ec7149/0/metadata.json",
+      "transcript": "/41/5756ec7149/0/full.jsonl",
+      "content_hash": "/41/5756ec7149/0/content_hash.txt",
+      "prompt": "/41/5756ec7149/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 239,
+    "cache_creation_tokens": 614700,
+    "cache_read_tokens": 36488938,
+    "output_tokens": 151722,
+    "api_call_count": 199
+  }
+}

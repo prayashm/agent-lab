@@ -1,9 +1,20 @@
 from __future__ import annotations
 
-from datetime import datetime
-from typing import Any
+from datetime import datetime, timezone
+from typing import Annotated, Any
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
+
+
+def _ensure_utc(v: datetime | None) -> datetime | None:
+    if v is None:
+        return v
+    if v.tzinfo is None:
+        return v.replace(tzinfo=timezone.utc)
+    return v.astimezone(timezone.utc)
+
+
+UTCDatetime = Annotated[datetime, BeforeValidator(_ensure_utc)]
 
 
 KNOWN_TOOLS = [
@@ -51,8 +62,8 @@ class AgentUpdate(BaseModel):
 
 class AgentRead(AgentBase):
     id: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDatetime
+    updated_at: UTCDatetime
 
     model_config = {"from_attributes": True}
 
@@ -77,8 +88,8 @@ class WorkflowUpdate(BaseModel):
 
 class WorkflowRead(WorkflowBase):
     id: str
-    created_at: datetime
-    updated_at: datetime
+    created_at: UTCDatetime
+    updated_at: UTCDatetime
 
     model_config = {"from_attributes": True}
 
@@ -98,8 +109,8 @@ class RunRead(BaseModel):
     error: str | None
     trigger: str
     temporal_workflow_id: str | None
-    started_at: datetime
-    finished_at: datetime | None
+    started_at: UTCDatetime
+    finished_at: UTCDatetime | None
 
     model_config = {"from_attributes": True}
 
@@ -110,7 +121,7 @@ class EventRead(BaseModel):
     agent_id: str | None
     kind: str
     payload: dict[str, Any]
-    created_at: datetime
+    created_at: UTCDatetime
 
     model_config = {"from_attributes": True}
 
@@ -124,7 +135,7 @@ class MessageRead(BaseModel):
     to_id: str | None
     chat_id: str | None
     content: str
-    created_at: datetime
+    created_at: UTCDatetime
 
     model_config = {"from_attributes": True}
 

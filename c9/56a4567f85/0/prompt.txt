@@ -1,4 +1,4 @@
-Problem statement in @"Yuno AI Engineer Challenge.pdf",
+Problem statement in @"agentlab AI Engineer Challenge.pdf",
 plan an implementation
 check with for choice of tech stack, test cases - one by one
 
@@ -7,31 +7,3 @@ check with for choice of tech stack, test cases - one by one
 there are errors when I tried to save the openrouter and telegram keys;
 set default model to kimi-k2.6
 run make dev and try it
-
----
-
-done, can we scrub the name "Yuno" from everywhere in the app and code, including commits?
-I am not sure if the company would want their name, could leak the assignment
-
-this app need to be deployed, and I need to submit a hosted link of the app in submission
-I want to use railway.app
-
----
-
-I want the name to be something generic, which signals that this is a reference implementation / experiment project
-
----
-
-continue
-
----
-
-continue
-
----
-
-save the tasks to TODO.md, will resume later
-
----
-
-try now

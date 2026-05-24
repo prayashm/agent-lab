@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "e4ac77dc5d1c",
+  "session_id": "b7582709-f538-455e-9761-bee3cf7d6fc5",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-24T18:36:43.731424Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "20b08caad93d",
+  "token_usage": {
+    "input_tokens": 432,
+    "cache_creation_tokens": 1833625,
+    "cache_read_tokens": 55965435,
+    "output_tokens": 209838,
+    "api_call_count": 355
+  },
+  "session_metrics": {
+    "turn_count": 13
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 2,
+      "user_lines_removed": 1,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 33,
+      "user_added_per_file": {
+        "web/next-env.d.ts": 2
+      },
+      "user_removed_per_file": {
+        "web/next-env.d.ts": 1
+      }
+    }
+  ]
+}

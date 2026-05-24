@@ -1,0 +1,184 @@
+from __future__ import annotations
+
+from datetime import datetime
+from typing import Any
+
+from pydantic import BaseModel, Field
+
+
+KNOWN_TOOLS = [
+    "web_search",
+    "send_telegram",
+    "workspace_read",
+    "workspace_write",
+    "memory_read",
+    "memory_write",
+    "handoff_to_agent",
+]
+
+
+class AgentBase(BaseModel):
+    name: str
+    role: str = ""
+    system_prompt: str = ""
+    model: str = "openrouter/moonshotai/kimi-k2"
+    tools: list[str] = Field(default_factory=list)
+    channels: list[str] = Field(default_factory=list)
+    schedule: str | None = None
+    memory_enabled: bool = True
+    guardrails: list[dict[str, Any]] = Field(default_factory=list)
+    skills: list[str] = Field(default_factory=list)
+    interaction_rules: str = ""
+
+
+class AgentCreate(AgentBase):
+    pass
+
+
+class AgentUpdate(BaseModel):
+    name: str | None = None
+    role: str | None = None
+    system_prompt: str | None = None
+    model: str | None = None
+    tools: list[str] | None = None
+    channels: list[str] | None = None
+    schedule: str | None = None
+    memory_enabled: bool | None = None
+    guardrails: list[dict[str, Any]] | None = None
+    skills: list[str] | None = None
+    interaction_rules: str | None = None
+
+
+class AgentRead(AgentBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class WorkflowBase(BaseModel):
+    name: str
+    description: str = ""
+    graph: dict[str, Any] = Field(default_factory=dict)
+    is_template: bool = False
+
+
+class WorkflowCreate(WorkflowBase):
+    pass
+
+
+class WorkflowUpdate(BaseModel):
+    name: str | None = None
+    description: str | None = None
+    graph: dict[str, Any] | None = None
+    is_template: bool | None = None
+
+
+class WorkflowRead(WorkflowBase):
+    id: str
+    created_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class RunStartRequest(BaseModel):
+    workflow_id: str
+    input: str = ""
+    chat_id: str | None = None
+
+
+class RunRead(BaseModel):
+    id: str
+    workflow_id: str
+    status: str
+    input: dict[str, Any]
+    output: dict[str, Any] | None
+    error: str | None
+    trigger: str
+    temporal_workflow_id: str | None
+    started_at: datetime
+    finished_at: datetime | None
+
+    class Config:
+        from_attributes = True
+
+
+class EventRead(BaseModel):
+    id: int
+    run_id: str
+    agent_id: str | None
+    kind: str
+    payload: dict[str, Any]
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class MessageRead(BaseModel):
+    id: int
+    run_id: str | None
+    channel: str
+    direction: str
+    from_id: str | None
+    to_id: str | None
+    chat_id: str | None
+    content: str
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+
+class TokenUsageRead(BaseModel):
+    run_id: str
+    agent_id: str
+    model: str
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+    cost_usd: float
+
+    class Config:
+        from_attributes = True
+
+
+class TokenSummary(BaseModel):
+    by_agent: dict[str, TokenUsageRead]
+    totals: TokenUsageRead
+
+
+class ChannelBindingRead(BaseModel):
+    id: int
+    channel: str
+    chat_id: str
+    workflow_id: str
+    agent_id: str | None
+    active_run_id: str | None
+
+    class Config:
+        from_attributes = True
+
+
+class ChannelBindingCreate(BaseModel):
+    channel: str
+    chat_id: str
+    workflow_id: str
+    agent_id: str | None = None
+
+
+class SettingsRead(BaseModel):
+    openrouter_api_key_set: bool
+    telegram_bot_token_set: bool
+    default_model: str
+    available_tools: list[str] = Field(default_factory=lambda: list(KNOWN_TOOLS))
+
+
+class SettingsUpdate(BaseModel):
+    openrouter_api_key: str | None = None
+    telegram_bot_token: str | None = None
+    default_model: str | None = None

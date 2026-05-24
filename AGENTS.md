@@ -84,7 +84,7 @@ A FastAPI process embeds both a Temporal worker and a Telegram poller as backgro
 
 ## Testing
 
-Tests use an in-memory SQLite with `StaticPool` (single connection). The conftest patches `session_module.engine` and `SessionLocal` via `monkeypatch` before any app code runs. The FastAPI `client` fixture skips the lifespan (no Temporal connection, no poller).
+Tests run against a real Postgres instance. Set `DATABASE_URL=postgresql+asyncpg://localhost/agentlab_test` before running (`make test` reads `.env`). The conftest creates tables at session start and drops them after. It patches `session_module.engine` and `SessionLocal` via `monkeypatch` before any app code runs. The FastAPI `client` fixture skips the lifespan (no Temporal connection, no poller).
 
 Workflow tests use `temporalio.testing.WorkflowEnvironment` with a stub `run_agent_step` activity — no LLM calls. Time-skipping lets schedule/timeout tests run instantly.
 

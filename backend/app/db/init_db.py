@@ -5,6 +5,6 @@ from app.db.session import engine
 
 
 async def init_db() -> None:
-    """Create tables if they don't exist. SQLite-friendly; production would use Alembic."""
+    """Create tables if they don't exist (idempotent via CREATE TABLE IF NOT EXISTS)."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

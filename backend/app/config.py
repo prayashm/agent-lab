@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     temporal_task_queue: str = "agent-lab-tq"
 
     # Backend
-    database_url: str = "sqlite+aiosqlite:///./app.db"
+    database_url: str
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     workspace_dir: str = "./workspace"

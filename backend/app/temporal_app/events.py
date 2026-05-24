@@ -1,6 +1,6 @@
 """In-process pub/sub for live event streaming.
 
-The Temporal worker writes events to SQLite via the `persist_event` activity,
+The Temporal worker writes events to Postgres via the `persist_event` activity,
 which then publishes the event on this bus. WebSocket handlers in the FastAPI
 process subscribe and fan out to connected clients.
 

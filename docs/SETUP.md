@@ -71,7 +71,7 @@ make dev
 - `make test` — run the pytest suite (40 tests; uses Temporal time-skipping env, no real LLM calls).
 - `make seed` — re-run the idempotent seeder.
 - `make kill` — kill local services (Temporal, uvicorn, Next.js).
-- `make clean` — kill + remove the SQLite DB, Temporal data, logs, workspace dirs.
+- `make clean` — kill + remove local Temporal data, logs, workspace dirs.
 - `make fmt` — ruff format + lint on backend, prettier on web.
 
 ## Troubleshooting

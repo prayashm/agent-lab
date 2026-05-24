@@ -17,7 +17,7 @@ flowchart LR
     BUS[(In-process<br/>EventBus)]
     WK[Temporal Worker]
   end
-  API --> DB[(SQLite<br/>agents · workflows · runs · events ·<br/>messages · token_usage · memory_notes ·<br/>channel_bindings)]
+  API --> DB[(Postgres<br/>agents · workflows · runs · events ·<br/>messages · token_usage · memory_notes ·<br/>channel_bindings)]
   WK -->|activities| DB
   WK -->|publish| BUS
   WS -->|subscribe| BUS
@@ -96,7 +96,7 @@ Next.js 15 App Router. Five pages:
 The brief requires *agents to communicate asynchronously*. We satisfy this in two layers:
 
 1. **Within a Run**, each node’s output flows to the next via Temporal Activities (durable, retryable, observable). Every transition emits an `agent_message` event so the UI shows the agent-to-agent envelope explicitly. Nodes marked `wait_for_input` block on `workflow.wait_condition(...)` until a `inbound_message` signal arrives — that is real async: a node may wait minutes or hours for the human reply.
-2. **Across Runs / processes**, the in-process EventBus + DB persistence is the minimal piece. For a multi-process deployment the natural swap is: Temporal signals stay the same; replace the EventBus with Redis pub/sub or NATS; replace the SQLite event log with Postgres + LISTEN/NOTIFY (or a streaming table). The architecture doesn’t change — only the substrate.
+2. **Across Runs / processes**, the in-process EventBus + DB persistence is the minimal piece. For a multi-process deployment the natural swap is: Temporal signals stay the same; replace the EventBus with Redis pub/sub or NATS; replace the EventBus with Redis pub/sub or NATS + LISTEN/NOTIFY (or a streaming table). The architecture doesn’t change — only the substrate.
 
 ## Why Pydantic AI + LiteLLM + Temporal
 

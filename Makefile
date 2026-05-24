@@ -49,7 +49,7 @@ kill:
 	@echo "Killed local services"
 
 clean: kill
-	@rm -rf backend/.venv backend/app.db backend/app.db-journal .temporal $(LOGDIR) workspace
+	@rm -rf backend/.venv .temporal $(LOGDIR) workspace
 
 # Upgrade all deps, refusing packages released in the last 14 days.
 # uv: --exclude-newer is a built-in resolver constraint.

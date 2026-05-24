@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import "@xyflow/react/dist/style.css";
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+  background: #0c1018;
+  color: #eceef2;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.btn {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-ink-600 bg-ink-700 px-3 py-1.5 text-sm font-medium hover:bg-ink-600 transition-colors;
+}
+.btn-primary {
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-ink-900 hover:bg-accent-soft transition-colors;
+}
+.btn-ghost {
+  @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-100 transition-colors;
+}
+.card {
+  @apply rounded-lg border border-ink-700 bg-ink-800/60 p-4;
+}
+.input {
+  @apply w-full rounded-md border border-ink-600 bg-ink-900 px-2.5 py-1.5 text-sm placeholder-ink-400 focus:border-accent focus:outline-none;
+}
+.label {
+  @apply block text-xs uppercase tracking-wide text-ink-300 mb-1;
+}
+.pill {
+  @apply inline-flex items-center rounded-full bg-ink-700 px-2 py-0.5 text-xs text-ink-200;
+}
+.pill-ok {
+  @apply inline-flex items-center rounded-full bg-emerald-700/40 text-emerald-200 px-2 py-0.5 text-xs;
+}
+.pill-warn {
+  @apply inline-flex items-center rounded-full bg-amber-700/40 text-amber-200 px-2 py-0.5 text-xs;
+}
+.pill-err {
+  @apply inline-flex items-center rounded-full bg-red-700/40 text-red-200 px-2 py-0.5 text-xs;
+}
+
+.react-flow__node {
+  font-family: ui-sans-serif, system-ui, sans-serif;
+}

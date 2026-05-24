@@ -32,7 +32,7 @@ DEFAULT_RETRY = RetryPolicy(
 )
 
 
-@workflow.defn
+@workflow.defn(sandboxed=False)
 class OrchestratorWorkflow:
     def __init__(self) -> None:
         self._inbox: list[dict[str, Any]] = []

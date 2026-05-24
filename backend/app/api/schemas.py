@@ -54,8 +54,7 @@ class AgentRead(AgentBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class WorkflowBase(BaseModel):
@@ -81,8 +80,7 @@ class WorkflowRead(WorkflowBase):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class RunStartRequest(BaseModel):
@@ -103,8 +101,7 @@ class RunRead(BaseModel):
     started_at: datetime
     finished_at: datetime | None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class EventRead(BaseModel):
@@ -115,8 +112,7 @@ class EventRead(BaseModel):
     payload: dict[str, Any]
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class MessageRead(BaseModel):
@@ -130,8 +126,7 @@ class MessageRead(BaseModel):
     content: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class TokenUsageRead(BaseModel):
@@ -143,8 +138,7 @@ class TokenUsageRead(BaseModel):
     total_tokens: int
     cost_usd: float
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class TokenSummary(BaseModel):
@@ -160,8 +154,7 @@ class ChannelBindingRead(BaseModel):
     agent_id: str | None
     active_run_id: str | None
 
-    class Config:
-        from_attributes = True
+    model_config = {"from_attributes": True}
 
 
 class ChannelBindingCreate(BaseModel):

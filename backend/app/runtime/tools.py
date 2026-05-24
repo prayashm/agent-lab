@@ -96,11 +96,14 @@ def _get_telegram_bot() -> Any:
     global _telegram_client_singleton
     if _telegram_client_singleton is not None:
         return _telegram_client_singleton
-    if not settings.telegram_bot_token:
+    from app.config import get_settings as _gs
+
+    token = _gs().telegram_bot_token
+    if not token:
         return None
     from telegram import Bot
 
-    _telegram_client_singleton = Bot(token=settings.telegram_bot_token)
+    _telegram_client_singleton = Bot(token=token)
     return _telegram_client_singleton
 
 

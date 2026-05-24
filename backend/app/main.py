@@ -16,6 +16,7 @@ from app.api import workflows as workflows_api
 from app.api import ws as ws_api
 from app.channels.telegram_poller import start_telegram_poller, stop_telegram_poller
 from app.config import get_settings
+from app.db.app_settings import load_into_env
 from app.db.init_db import init_db
 from app.temporal_app.worker import start_worker, stop_worker
 
@@ -28,6 +29,8 @@ logging.basicConfig(
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     await init_db()
+    await load_into_env()
+    get_settings.cache_clear()  # type: ignore[attr-defined]
     await start_worker()
     await start_telegram_poller()
     try:

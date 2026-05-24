@@ -1,58 +1,23 @@
 """Settings API — lets the UI inspect and update runtime config.
 
-Updates write to a local `.env` file at the repo root so they persist across
-restarts. We re-read `get_settings()` after mutating and invalidate runtime
-caches (the LLM provider/model cache and the Telegram bot singleton) so the
-new credentials take effect immediately without a process restart.
+Updates are persisted to the `app_settings` table in Postgres so they survive
+redeployments. On each startup, main.py calls load_into_env() to restore them
+into os.environ before the worker and poller start.
 """
 
 from __future__ import annotations
 
 import logging
 import os
-from pathlib import Path
 
-from dotenv import dotenv_values
 from fastapi import APIRouter, HTTPException
 
 from app.api.schemas import SettingsRead, SettingsUpdate
 from app.config import get_settings
+from app.db.app_settings import upsert
 
 log = logging.getLogger("agentlab.settings")
 router = APIRouter(prefix="/api/settings", tags=["settings"])
-
-
-def _env_path() -> Path:
-    # repo root .env (three levels up from backend/app/api/settings_api.py)
-    here = Path(__file__).resolve()
-    return here.parent.parent.parent.parent / ".env"
-
-
-def _write_env(updates: dict[str, str]) -> None:
-    """Merge `updates` into the .env file, preserving any other existing keys.
-
-    We rewrite the whole file as KEY=VALUE lines. Comments and blank lines are
-    not preserved — that's acceptable for a runtime-managed config file. If
-    the user has hand-edited comments they care about, they should keep them
-    in `.env.example` (which is the documented authority).
-    """
-    path = _env_path()
-    existing: dict[str, str] = {}
-    if path.exists():
-        for k, v in dotenv_values(path).items():
-            if v is None:
-                existing[k] = ""
-            else:
-                existing[k] = v
-    for k, v in updates.items():
-        if v is not None:
-            existing[k] = v
-    body = "\n".join(f"{k}={v}" for k, v in existing.items()) + "\n"
-    path.write_text(body, encoding="utf-8")
-    # Mirror to current process env so settings are visible immediately.
-    for k, v in updates.items():
-        if v is not None:
-            os.environ[k] = v
 
 
 def _invalidate_runtime_caches() -> None:
@@ -75,22 +40,24 @@ async def read_settings() -> SettingsRead:
 
 @router.patch("", response_model=SettingsRead)
 async def update_settings(payload: SettingsUpdate) -> SettingsRead:
-    upd: dict[str, str] = {}
+    updates: dict[str, str] = {}
     if payload.openrouter_api_key is not None:
-        upd["OPENROUTER_API_KEY"] = payload.openrouter_api_key
+        updates["OPENROUTER_API_KEY"] = payload.openrouter_api_key
     if payload.telegram_bot_token is not None:
-        upd["TELEGRAM_BOT_TOKEN"] = payload.telegram_bot_token
+        updates["TELEGRAM_BOT_TOKEN"] = payload.telegram_bot_token
     if payload.default_model is not None:
-        upd["DEFAULT_MODEL"] = payload.default_model
+        updates["DEFAULT_MODEL"] = payload.default_model
 
-    if not upd:
+    if not updates:
         return await read_settings()
 
     try:
-        _write_env(upd)
+        for key, value in updates.items():
+            await upsert(key, value)
+            os.environ[key] = value
         get_settings.cache_clear()  # type: ignore[attr-defined]
         _invalidate_runtime_caches()
-        log.info("Settings updated: %s", sorted(upd.keys()))
+        log.info("Settings updated: %s", sorted(updates.keys()))
     except Exception as e:  # noqa: BLE001
         log.exception("Settings update failed")
         raise HTTPException(status_code=500, detail=f"Failed to save settings: {e}") from e

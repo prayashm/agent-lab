@@ -151,6 +151,22 @@ class MemoryNote(Base):
     )
 
 
+class AppSetting(Base):
+    """Persistent key/value store for runtime-configurable settings (BYOK keys, etc.).
+
+    Values here take precedence over env vars and survive redeployments because
+    they live in Postgres rather than the ephemeral filesystem.
+    """
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String, primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        _ts, default=_now, onupdate=_now, server_default=func.now()
+    )
+
+
 class ChannelBinding(Base):
     """Maps an external channel chat (e.g., Telegram chat_id) to a workflow + entry agent.
     Used by the Telegram poller to route inbound messages.

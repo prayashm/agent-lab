@@ -81,3 +81,9 @@ web still fails, can you check via railway cli?
 ---
 
 for both backend and web, can we setup the npm and uv such that they never upgrade to very recently released deps (2 weeks) as a security measure to defend against supply chain attacks?
+
+---
+
+okay, we need to switch to railpack, here's the diagnosis from railway:
+
+Remove the NIXPACKS builder setting in web/railway.json to switch to Railpack, which fixes the build failure. Nixpacks generates a directory-type cache mount targeting /app/tsconfig.tsbuildinfo, but that path is a file, causing Docker to fail with "not a directory". The same error has occurred across multiple deployments, confirming this is a persistent Nixpacks issue with TypeScript incremental builds.

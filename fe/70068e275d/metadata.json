@@ -1,0 +1,26 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "fe70068e275d",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "web/next-env.d.ts",
+    "web/tailwind.config.ts"
+  ],
+  "sessions": [
+    {
+      "metadata": "/fe/70068e275d/0/metadata.json",
+      "transcript": "/fe/70068e275d/0/full.jsonl",
+      "content_hash": "/fe/70068e275d/0/content_hash.txt",
+      "prompt": "/fe/70068e275d/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 437,
+    "cache_creation_tokens": 1834932,
+    "cache_read_tokens": 56288864,
+    "output_tokens": 210281,
+    "api_call_count": 358
+  }
+}

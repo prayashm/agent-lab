@@ -1,0 +1,29 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "c383a5db7a23",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    ".env.example",
+    "AGENTS.md",
+    "backend/tests/conftest.py",
+    "docker-compose.yml",
+    "docker/postgres/init/01-create-test-db.sql"
+  ],
+  "sessions": [
+    {
+      "metadata": "/c3/83a5db7a23/0/metadata.json",
+      "transcript": "/c3/83a5db7a23/0/full.jsonl",
+      "content_hash": "/c3/83a5db7a23/0/content_hash.txt",
+      "prompt": "/c3/83a5db7a23/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 131619,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 187520,
+    "output_tokens": 4134,
+    "api_call_count": 7
+  }
+}

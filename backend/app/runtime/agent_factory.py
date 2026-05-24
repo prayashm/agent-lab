@@ -1,0 +1,180 @@
+"""Build a Pydantic AI Agent from a stored AgentModel row.
+
+Tools are bound late so they capture the current run_id + agent_id. The
+factory returns an Agent that, on `.run(...)`, produces:
+  - a string output (validated against guardrails),
+  - tool-call traces (captured via Pydantic AI's message history),
+  - token usage we record into SQLite.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic_ai import Agent, RunContext
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openrouter import OpenRouterProvider
+
+from app.config import get_settings
+from app.db.models import Agent as AgentModel
+from app.runtime import tools as tool_impls
+from app.runtime.guardrails import (
+    GuardrailViolation,
+    render_rules_for_prompt,
+    validate_output,
+)
+
+settings = get_settings()
+
+
+@dataclass
+class AgentDeps:
+    """Carried into every tool call so tools know which run/agent invoked them."""
+
+    run_id: str
+    agent_id: str
+    agent_name: str
+
+
+# Models are expensive to construct repeatedly; memoize per (model_string).
+_model_cache: dict[str, OpenAIChatModel] = {}
+
+
+def _strip_openrouter_prefix(model: str) -> str:
+    """LiteLLM convention prefixes provider via slash (e.g. `openrouter/x/y`).
+    OpenRouter's API itself takes the slug after the prefix.
+    """
+    return model.split("openrouter/", 1)[1] if model.startswith("openrouter/") else model
+
+
+def get_model(model_string: str) -> OpenAIChatModel:
+    if model_string in _model_cache:
+        return _model_cache[model_string]
+    api_key = settings.openrouter_api_key
+    if not api_key:
+        # Defer the error to call time so CRUD / tests still work without a key.
+        api_key = "missing-openrouter-api-key"
+    provider = OpenRouterProvider(api_key=api_key)
+    model = OpenAIChatModel(
+        model_name=_strip_openrouter_prefix(model_string),
+        provider=provider,
+    )
+    _model_cache[model_string] = model
+    return model
+
+
+# Tool names → binding factories. Each factory takes AgentDeps-aware context
+# and registers the right callable shape on the agent.
+
+def _build_instructions(row: AgentModel) -> str:
+    pieces: list[str] = []
+    if row.role:
+        pieces.append(f"You are {row.name}. Role: {row.role}.")
+    else:
+        pieces.append(f"You are {row.name}.")
+    if row.system_prompt:
+        pieces.append(row.system_prompt)
+    if row.interaction_rules:
+        pieces.append(f"Interaction rules:\n{row.interaction_rules}")
+    rules_text = render_rules_for_prompt(row.guardrails)
+    if rules_text:
+        pieces.append(rules_text)
+    return "\n\n".join(pieces)
+
+
+def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
+    """Materialize a Pydantic AI Agent from an AgentModel row.
+
+    The returned agent expects `deps=AgentDeps(...)` on `.run(...)`.
+    """
+    agent: Agent[AgentDeps, str] = Agent(
+        model=get_model(row.model),
+        deps_type=AgentDeps,
+        output_type=str,
+        instructions=_build_instructions(row),
+        retries=2,
+    )
+
+    allow = set(row.tools or [])
+
+    if "web_search" in allow:
+
+        @agent.tool
+        async def web_search(  # noqa: D401
+            ctx: RunContext[AgentDeps], query: str, max_results: int = 5
+        ) -> list[dict[str, str]]:
+            """Search the web (DuckDuckGo). Returns title/url/snippet."""
+            return await tool_impls.web_search(query, max_results=max_results)
+
+    if "send_telegram" in allow:
+
+        @agent.tool
+        async def send_telegram(
+            ctx: RunContext[AgentDeps], chat_id: str, text: str
+        ) -> dict[str, Any]:
+            """Send a Telegram message to chat_id."""
+            return await tool_impls.send_telegram(chat_id, text)
+
+    if "workspace_read" in allow:
+
+        @agent.tool
+        async def workspace_read(
+            ctx: RunContext[AgentDeps], path: str
+        ) -> dict[str, Any]:
+            """Read a file from the run's workspace."""
+            return await tool_impls.workspace_read(ctx.deps.run_id, path)
+
+    if "workspace_write" in allow:
+
+        @agent.tool
+        async def workspace_write(
+            ctx: RunContext[AgentDeps], path: str, content: str
+        ) -> dict[str, Any]:
+            """Write a file to the run's workspace."""
+            return await tool_impls.workspace_write(ctx.deps.run_id, path, content)
+
+    if "memory_read" in allow:
+
+        @agent.tool
+        async def memory_read(
+            ctx: RunContext[AgentDeps], key: str | None = None
+        ) -> dict[str, Any]:
+            """Read your long-term notes. Omit `key` to list all."""
+            return await tool_impls.memory_read(ctx.deps.agent_id, key)
+
+    if "memory_write" in allow:
+
+        @agent.tool
+        async def memory_write(
+            ctx: RunContext[AgentDeps], key: str, value: str
+        ) -> dict[str, Any]:
+            """Save a long-term note."""
+            return await tool_impls.memory_write(ctx.deps.agent_id, key, value)
+
+    if "handoff_to_agent" in allow:
+
+        @agent.tool
+        async def handoff_to_agent(
+            ctx: RunContext[AgentDeps], agent_name: str, message: str
+        ) -> dict[str, Any]:
+            """Ask the orchestrator to deliver `message` to `agent_name`.
+
+            Note: in graph-driven workflows, edges express the canonical handoffs.
+            This tool exists for free-form agent loops where edges aren't defined.
+            """
+            target_id = await tool_impls.lookup_agent_by_name(agent_name)
+            return {"ok": target_id is not None, "target_agent_id": target_id, "message": message}
+
+    rules = list(row.guardrails or [])
+    if rules:
+
+        @agent.output_validator
+        async def _validate(ctx: RunContext[AgentDeps], data: str) -> str:
+            try:
+                validate_output(data, rules)
+            except GuardrailViolation as e:
+                raise ValueError(str(e)) from e
+            return data
+
+    return agent

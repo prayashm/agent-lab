@@ -1,0 +1,46 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "cf4147c56e25",
+  "session_id": "019e5b80-4c92-7222-8921-cb15f08b0ccc",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-24T20:36:13.007462Z",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    ".env.example",
+    "AGENTS.md",
+    "docker-compose.yml",
+    "docker/postgres/init/01-create-test-db.sql"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "e4061835241b",
+  "token_usage": {
+    "input_tokens": 70626,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1099264,
+    "output_tokens": 8580,
+    "api_call_count": 30
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-24T20:36:12.997138Z",
+    "agent_lines": 4,
+    "agent_removed": 1,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 4,
+    "total_lines_changed": 5,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}

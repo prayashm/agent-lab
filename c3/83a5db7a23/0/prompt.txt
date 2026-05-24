@@ -1,1 +1,5 @@
+I want to think about the JTBD of users of this kind of platform. Assuming this orchestrator would be a internal app to y.uno (payments company)
+
+---
+
 okay these two work, make a plan for implementing both and save to a file

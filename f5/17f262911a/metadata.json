@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "f517f262911a",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "backend/app/temporal_app/worker.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/f5/17f262911a/0/metadata.json",
+      "transcript": "/f5/17f262911a/0/full.jsonl",
+      "content_hash": "/f5/17f262911a/0/content_hash.txt",
+      "prompt": "/f5/17f262911a/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 337,
+    "cache_creation_tokens": 1630064,
+    "cache_read_tokens": 49969274,
+    "output_tokens": 179869,
+    "api_call_count": 279
+  }
+}

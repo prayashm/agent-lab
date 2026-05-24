@@ -3,7 +3,7 @@
   "checkpoint_id": "bd37d5ba6515",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 0,
+  "checkpoints_count": 2,
   "files_touched": [
     "backend/app/api/schemas.py"
   ],
@@ -13,13 +13,19 @@
       "transcript": "/bd/37d5ba6515/0/full.jsonl",
       "content_hash": "/bd/37d5ba6515/0/content_hash.txt",
       "prompt": "/bd/37d5ba6515/0/prompt.txt"
+    },
+    {
+      "metadata": "/bd/37d5ba6515/1/metadata.json",
+      "transcript": "/bd/37d5ba6515/1/full.jsonl",
+      "content_hash": "/bd/37d5ba6515/1/content_hash.txt",
+      "prompt": "/bd/37d5ba6515/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 25,
-    "cache_creation_tokens": 91026,
-    "cache_read_tokens": 778442,
-    "output_tokens": 4611,
-    "api_call_count": 17
+    "input_tokens": 812,
+    "cache_creation_tokens": 2154353,
+    "cache_read_tokens": 71225414,
+    "output_tokens": 241679,
+    "api_call_count": 488
   }
 }

@@ -106,3 +106,7 @@ since api key string
 
 okay, the backend is now up, for web the fix is:
 Update the start command in web/railway.json to use $PORT instead of the hardcoded port 3000. The app starts with "next start -p 3000" but Railway's healthcheck and proxy target the dynamically assigned $PORT, so all healthcheck attempts fail with "service unavailable". The build and app startup both succeed, confirming the only issue is the port mismatch.
+
+---
+
+Why are there some unstaged changes?

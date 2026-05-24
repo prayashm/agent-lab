@@ -2,7 +2,9 @@
 
 > Yuno AI Engineer Hiring Challenge submission.
 
-Build, configure, and run AI agents on a real runtime. Wire them into visual workflows. Watch them talk to each other and to humans via Telegram. Everything runs locally with a single command.
+A local-first platform for building, configuring, and running AI agents that collaborate over a real durable runtime. Agents have **personality (system prompt, role), tools, channels, schedules, memory, guardrails, and interaction rules**. They’re wired into **visual workflows** with conditional edges and feedback loops. At least one agent is reachable on **Telegram** so a human can talk to it.
+
+Built with **Pydantic AI + LiteLLM + Temporal + FastAPI + Next.js**.
 
 ## Quick start
 
@@ -10,28 +12,104 @@ Build, configure, and run AI agents on a real runtime. Wire them into visual wor
 make dev
 ```
 
-This installs deps (uv + pnpm), starts a Temporal dev server, runs migrations, seeds two workflow templates, boots the FastAPI backend with Temporal worker + Telegram poller, and launches the Next.js UI.
+Then open **http://localhost:3000** and drop your OpenRouter API key + Telegram bot token in **Settings**. See [`docs/SETUP.md`](docs/SETUP.md) for the longer walkthrough.
 
-Then visit **http://localhost:3000**, paste your OpenRouter API key + Telegram bot token in **Settings**, and you're live.
-
-See [`docs/SETUP.md`](docs/SETUP.md) for a longer walkthrough and [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the design.
-
-## At a glance
-
-- **Runtime:** Pydantic AI + LiteLLM (BYOK via OpenRouter — try Kimi K2, MiniMax, Claude, GPT-4o, anything LiteLLM supports)
-- **Orchestration:** Temporal (durable workflows, schedules, signals = async agent-to-agent messaging)
-- **Backend:** FastAPI + SQLAlchemy (async SQLite) + WebSockets
-- **Frontend:** Next.js 15 + React Flow + shadcn/ui
-- **Channel:** Telegram (long-polling, no tunnel needed)
-- **Tests:** pytest + temporalio.testing time-skipping env
-
-## Repo layout
+## What's inside
 
 ```
-backend/         # FastAPI + Temporal worker + Pydantic AI runtime
-web/             # Next.js UI (agents, workflows, runs, chat, settings)
-docs/            # ARCHITECTURE.md, SETUP.md, EXTENDING.md
-tests/           # backend tests (under backend/tests/)
-Makefile         # make dev / make test / make seed / make kill
-.env.example     # config knobs
+backend/        FastAPI + Temporal worker + Pydantic AI runtime + Telegram poller
+  app/
+    api/        REST CRUD: agents, workflows, runs, messages, settings  +  WebSocket
+    db/         SQLAlchemy models, async SQLite session
+    runtime/    Pydantic AI agent factory, tool impls, guardrails, conditions, cost
+    temporal_app/  OrchestratorWorkflow + activities + in-process event bus
+    channels/   Telegram poller (long-polling, no tunnel needed)
+    seeds/      Two pre-built workflow templates + their agents
+  tests/        40 tests across all critical paths
+web/            Next.js 15 + React Flow + shadcn/ui + Tailwind
+  app/agents/     CRUD + modal form for every config dimension
+  app/workflows/  visual builder
+  app/runs/       live monitor (event timeline + token/cost + messages)
+  app/chat/       Telegram mirror
+  app/settings/   BYOK form
+docs/           ARCHITECTURE.md  ·  SETUP.md  ·  EXTENDING.md
+Makefile        make dev | test | seed | kill | clean | fmt
+.env.example    OPENROUTER_API_KEY, TELEGRAM_BOT_TOKEN, DEFAULT_MODEL, …
 ```
+
+## Architecture at a glance
+
+```
+┌──────────────────────────────────────────────────────────────────────┐
+│ Next.js UI  (agents · workflows · runs · chat · settings)            │
+└──────────┬───────────────────────────────────────────┬───────────────┘
+        REST│                                       WS │
+┌──────────▼───────────────────────────────────────────▼───────────────┐
+│ FastAPI app  +  Telegram poller  +  Temporal Worker                  │
+│   REST CRUD · WebSocket fan-out · in-process EventBus                │
+└──────────┬───────────────────────────────────────────┬───────────────┘
+           │ start workflow / signal                   │ event log
+┌──────────▼───────────────────┐         ┌─────────────▼───────────────┐
+│ Temporal dev-server          │         │ SQLite                      │
+│   OrchestratorWorkflow       │◀───────▶│  agents · workflows · runs  │
+│   run_agent_step activity ──┐│         │  events · messages          │
+│   (Pydantic AI + LiteLLM)   ││         │  token_usage · memory_notes │
+└─────────────────────────────┘│         └─────────────────────────────┘
+                               ▼
+                          OpenRouter (any LiteLLM model)
+```
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full picture, including why each piece was chosen and how async agent-to-agent communication maps onto Temporal signals.
+
+## Runtime choice justification
+
+We chose **Pydantic AI + LiteLLM + Temporal** for three reasons:
+
+1. **Pydantic AI** is Pydantic-v2 native (so it talks the same language as FastAPI request models and SQLAlchemy column types), exposes typed `Agent`s with decorator-bound tools, supports `@output_validator` (a perfect fit for guardrails with automatic retry), and lets us inject per-call deps (`run_id`, `agent_id`) into every tool. The result is that *the same `AgentModel` row in SQLite materializes deterministically into a runnable agent*.
+
+2. **LiteLLM** gives us BYOK with 100+ providers and the pricing tables that back our `cost_usd` accounting. The evaluator brings one OpenRouter key and can switch the per-agent `model` field to anything LiteLLM understands — Kimi K2, MiniMax, Claude, GPT-4o.
+
+3. **Temporal** is the engine for "agents that run on a real runtime." Each Run is a durable workflow; each agent step is a retryable activity; inter-agent async messages are signals; the human-in-the-loop pauses are `workflow.wait_condition(...)`. We get checkpointing, replay, schedules, and the time-skipping test environment that lets our workflow tests run in milliseconds without LLM calls.
+
+## Pre-built workflow templates
+
+Two ship out of the box (both seeded automatically):
+
+1. **Research & Brief** — `Researcher` (web_search) → `Writer` (writes a 150–250-word brief, persisted to workspace) → `Critic` (returns APPROVED or REVISE; revise loops back to Writer; approve falls through to Publisher) → `Publisher` posts to Telegram. Demonstrates: tool use, conditional edges, feedback loop with iteration cap.
+2. **Telegram Triage** — `Triage` classifies inbound Telegram text into FAQ vs ESCALATE → `FAQAgent` (reads/writes memory notes) or `Escalation` (the latter has `wait_for_input=true` so it blocks until the human replies). Demonstrates: external channel I/O, async wait via Temporal signal, handoff, per-agent long-term memory.
+
+## Tests
+
+```bash
+make test
+```
+
+**40 tests, ~4 seconds, no real LLM calls.** Highlights:
+
+- **Workflow execution** uses `temporalio.testing.WorkflowEnvironment` (time-skipping) with stubbed `run_agent_step` — exercises linear flows, conditional branches, feedback loops that exit on iter cap, inbound signals unblocking a `wait_for_input` node, and cancellation.
+- **Guardrails** drive the Pydantic AI `TestModel` to first violate then comply, proving the `@output_validator` retry path works end-to-end.
+- **Telegram** path mocks the Bot client + Temporal client to assert new runs vs signals to active runs.
+
+Full breakdown in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md#critical-paths-and-how-theyre-tested).
+
+## Extending
+
+[`docs/EXTENDING.md`](docs/EXTENDING.md) walks through:
+
+- adding a new workflow template (drop a graph into `app/seeds/run.py`, run `make seed`)
+- adding a new messaging channel (implement a poller + a `send_<channel>` tool — clean 5-step diff)
+- adding a new tool (3 files: impl, factory binding, schema allowlist)
+
+## Future work
+
+Honest about what we’d strengthen with more time:
+
+- Promote each agent step from an Activity to its own child Temporal Workflow so true cross-process async between agents works without the orchestrator pumping outputs. The current design already records inter-agent envelopes as events; this is a structural upgrade, not a redesign.
+- Swap the in-process EventBus for Redis pub/sub so WebSockets can fan out across multiple FastAPI replicas.
+- Replace `Base.metadata.create_all` with Alembic migrations (kept simple for the challenge).
+- Adopt LiteLLM proxy mode (vs. the SDK-only cost lookup we use now) to centralize spend limits + key rotation.
+- Production scheduler: today schedules are a per-agent cron string but not yet attached to Temporal Schedules in the seeder — the plumbing is there in the data model. A 50-line job in the lifespan can register / sync them.
+
+## License
+
+MIT.

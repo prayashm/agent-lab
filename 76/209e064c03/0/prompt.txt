@@ -1,4 +1,4 @@
-Problem statement in @"Yuno AI Engineer Challenge.pdf",
+Problem statement in @"agentlab AI Engineer Challenge.pdf",
 plan an implementation
 check with for choice of tech stack, test cases - one by one
 
@@ -10,7 +10,7 @@ run make dev and try it
 
 ---
 
-done, can we scrub the name "Yuno" from everywhere in the app and code, including commits?
+done, can we scrub the name "agentlab" from everywhere in the app and code, including commits?
 I am not sure if the company would want their name, could leak the assignment
 
 this app need to be deployed, and I need to submit a hosted link of the app in submission
@@ -97,7 +97,3 @@ backend (assumed 8000 port) -> agents-api.prayash.dev
 ---
 
 backend is failing as TEMPORAL_HOST is not set, I have created the namespace, host is: agent-labs.cy3oe.tmprl.cloud:7233
-
----
-
-since api key string

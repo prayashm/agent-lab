@@ -1,0 +1,6 @@
+[deploy]
+startCommand = "pnpm next start -p $PORT"
+healthcheckPath = "/"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 3

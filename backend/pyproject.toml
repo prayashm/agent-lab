@@ -46,6 +46,12 @@ target-version = "py312"
 select = ["E", "F", "I", "B", "UP", "SIM", "TCH"]
 ignore = ["E501"]
 
+[tool.uv]
+# Refuse packages released in the last 14 days when re-locking (supply chain guard).
+# Update this date when intentionally upgrading deps via `make upgrade-deps`,
+# which passes --exclude-newer dynamically and refreshes this value.
+exclude-newer = "2026-05-10T00:00:00Z"
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"

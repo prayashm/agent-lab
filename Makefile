@@ -1,4 +1,7 @@
-.PHONY: dev install backend frontend temporal worker seed test fmt clean kill
+.PHONY: dev install backend frontend temporal worker seed test fmt clean kill upgrade-deps
+
+# Rolling 14-day cutoff for supply chain safety (cross-platform via Python)
+CUTOFF_14D := $(shell python3 -c "from datetime import datetime,timezone,timedelta; print((datetime.now(timezone.utc)-timedelta(days=14)).strftime('%Y-%m-%dT%H:%M:%SZ'))")
 
 ROOT := $(shell pwd)
 LOGDIR := $(ROOT)/.logs
@@ -47,3 +50,14 @@ kill:
 
 clean: kill
 	@rm -rf backend/.venv backend/app.db backend/app.db-journal .temporal $(LOGDIR) workspace
+
+# Upgrade all deps, refusing packages released in the last 14 days.
+# uv: --exclude-newer is a built-in resolver constraint.
+# pnpm: check-dep-age.mjs queries npm for publish dates and fails on new packages.
+upgrade-deps:
+	@echo "==> Upgrading backend deps (excluding packages newer than $(CUTOFF_14D))"
+	@cd backend && uv lock --upgrade --exclude-newer "$(CUTOFF_14D)" && uv sync --extra dev
+	@echo "==> Upgrading frontend deps"
+	@cd web && pnpm update --latest
+	@echo "==> Checking frontend dep ages (cutoff: 14 days)"
+	@cd web && node scripts/check-dep-age.mjs

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "next lint",
-    "format": "prettier --write \"**/*.{ts,tsx,css,md}\""
+    "format": "prettier --write \"**/*.{ts,tsx,css,md}\"",
+    "check-dep-age": "node scripts/check-dep-age.mjs"
   },
   "dependencies": {
     "@xyflow/react": "^12.10.2",

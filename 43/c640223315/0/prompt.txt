@@ -73,3 +73,7 @@ For assistance, visit https://station.railway.com/new?type=technical
 ---
 
 can we add use latest dependencies? minium 1 week old
+
+---
+
+web still fails, can you check via railway cli?

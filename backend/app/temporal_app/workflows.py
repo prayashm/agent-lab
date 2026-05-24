@@ -119,12 +119,21 @@ class OrchestratorWorkflow:
                 history.append({"from": "human", "content": incoming})
                 last_output = incoming
 
-            result = await workflow.execute_activity(
-                "run_agent_step",
-                args=[run_id, agent_id, last_output, history[-10:]],
-                start_to_close_timeout=timedelta(seconds=120),
-                retry_policy=DEFAULT_RETRY,
-            )
+            try:
+                result = await workflow.execute_activity(
+                    "run_agent_step",
+                    args=[run_id, agent_id, last_output, history[-10:]],
+                    start_to_close_timeout=timedelta(seconds=120),
+                    retry_policy=DEFAULT_RETRY,
+                )
+            except Exception as e:  # ActivityError / ApplicationError after retries exhausted
+                err_msg = f"agent step failed at node {current_id}: {e}"
+                await workflow.execute_activity(
+                    "update_run_status",
+                    args=[run_id, "failed", None, err_msg[:1000]],
+                    start_to_close_timeout=timedelta(seconds=10),
+                )
+                return {"ok": False, "error": err_msg, "failed_node": current_id}
             last_output = result["output"]
             last_outputs_by_node[current_id] = last_output
             history.append({"from": node.get("label") or agent_id, "content": last_output})

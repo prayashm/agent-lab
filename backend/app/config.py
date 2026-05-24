@@ -15,7 +15,7 @@ class Settings(BaseSettings):
 
     # LLM
     openrouter_api_key: str = ""
-    default_model: str = "openrouter/moonshotai/kimi-k2"
+    default_model: str = "openrouter/moonshotai/kimi-k2.6"
 
     # Telegram
     telegram_bot_token: str = ""

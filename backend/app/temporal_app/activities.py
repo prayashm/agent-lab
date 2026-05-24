@@ -138,6 +138,16 @@ async def run_agent_step(
     Returns {"output": str, "tool_calls": [...], "tokens": {...}, "cost_usd": float}.
     Raises on guardrail or model failure (Temporal will then surface the error).
     """
+    from temporalio.exceptions import ApplicationError
+
+    from app.config import get_settings as _gs
+
+    if not _gs().openrouter_api_key:
+        msg = "OPENROUTER_API_KEY is not set. Open /settings, paste your key, save."
+        await persist_event(run_id, agent_id, "error", {"error": msg, "type": "MissingAPIKey"})
+        # non_retryable=True so the workflow fails fast instead of retrying 3x
+        raise ApplicationError(msg, type="MissingAPIKey", non_retryable=True)
+
     async with session_scope() as s:
         row = (
             await s.execute(select(AgentModel).where(AgentModel.id == agent_id))

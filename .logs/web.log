@@ -1,0 +1,22 @@
+
+> agentlab-web@0.1.0 dev /Users/prayash/learn/agentlab/web
+> next dev -p 3000
+
+  ▲ Next.js 14.2.18
+  - Local:        http://localhost:3000
+
+ ✓ Starting...
+ ✓ Ready in 1196ms
+ ○ Compiling / ...
+ ✓ Compiled / in 1159ms (503 modules)
+ GET / 200 in 1246ms
+ ✓ Compiled /agents in 131ms (541 modules)
+ GET /agents 200 in 183ms
+ ✓ Compiled /workflows in 61ms (536 modules)
+ GET /workflows 200 in 102ms
+ ✓ Compiled /runs in 64ms (546 modules)
+ GET /runs 200 in 82ms
+ ✓ Compiled /chat in 61ms (552 modules)
+ GET /chat 200 in 78ms
+ ✓ Compiled /settings in 77ms (566 modules)
+ GET /settings 200 in 96ms

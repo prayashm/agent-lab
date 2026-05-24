@@ -1,10 +1,1 @@
-we are switching to postgres even for local testing, cleaning up sqlite (in another agent)
-can you setup minimal docker-compose file with postgres for quick testing?
-
----
-
-update AGENTS.md
-
----
-
-can you set the DATABASE_URL in .env?
+.env.example should be updated in the same commit

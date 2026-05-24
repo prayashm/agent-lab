@@ -46,4 +46,4 @@ kill:
 	@echo "Killed local services"
 
 clean: kill
-	@rm -rf backend/.venv backend/agentlab.db backend/agentlab.db-journal .temporal $(LOGDIR) workspace
+	@rm -rf backend/.venv backend/app.db backend/app.db-journal .temporal $(LOGDIR) workspace

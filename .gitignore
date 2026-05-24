@@ -27,3 +27,4 @@ build/
 htmlcov/
 .temporal/
 .logs/
+docs-internal/

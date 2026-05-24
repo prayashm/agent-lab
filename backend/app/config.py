@@ -23,10 +23,10 @@ class Settings(BaseSettings):
     # Temporal
     temporal_host: str = "localhost:7233"
     temporal_namespace: str = "default"
-    temporal_task_queue: str = "agentlab-tq"
+    temporal_task_queue: str = "agent-lab-tq"
 
     # Backend
-    database_url: str = "sqlite+aiosqlite:///./agentlab.db"
+    database_url: str = "sqlite+aiosqlite:///./app.db"
     backend_host: str = "0.0.0.0"
     backend_port: int = 8000
     workspace_dir: str = "./workspace"

@@ -63,7 +63,7 @@ async def web_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
                 r2 = await client.get(
                     "https://html.duckduckgo.com/html/",
                     params={"q": query},
-                    headers={"User-Agent": "Mozilla/5.0 (agentlab-agent)"},
+                    headers={"User-Agent": "Mozilla/5.0 (agent-lab)"},
                 )
                 if r2.status_code == 200:
                     pattern = re.compile(

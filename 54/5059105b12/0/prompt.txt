@@ -145,3 +145,7 @@ let's explicitly exclude healthcheck from auth
 
 why /healthz? where's the previous health check route?
 let's not take shortcuts
+
+---
+
+for web, it should just be /health - ammend commit

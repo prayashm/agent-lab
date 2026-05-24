@@ -1,0 +1,9 @@
+Problem statement in @"Yuno AI Engineer Challenge.pdf",
+plan an implementation
+check with for choice of tech stack, test cases - one by one
+
+---
+
+there are errors when I tried to save the openrouter and telegram keys;
+set default model to kimi-k2.6
+run make dev and try it

@@ -1,0 +1,116 @@
+Problem statement in @"Yuno AI Engineer Challenge.pdf",
+plan an implementation
+check with for choice of tech stack, test cases - one by one
+
+---
+
+there are errors when I tried to save the openrouter and telegram keys;
+set default model to kimi-k2.6
+run make dev and try it
+
+---
+
+done, can we scrub the name "Yuno" from everywhere in the app and code, including commits?
+I am not sure if the company would want their name, could leak the assignment
+
+this app need to be deployed, and I need to submit a hosted link of the app in submission
+I want to use railway.app
+
+---
+
+I want the name to be something generic, which signals that this is a reference implementation / experiment project
+
+---
+
+continue
+
+---
+
+continue
+
+---
+
+save the tasks to TODO.md, will resume later
+
+---
+
+try now
+
+---
+
+continue
+
+---
+
+github created, pushed
+added the repo to railway
+
+I have the railway cli, linked the project
+can you set the projects?
+
+---
+
+backend is building, frontend build stopped due to:
+SECURITY VULNERABILITIES DETECTED
+==============================================================================
+
+Railway cannot proceed with deployment due to security vulnerabilities in your
+project's dependencies.
+
+Found 1 vulnerable package(s):
+
+  next@14.2.18
+      Source: pnpm-lock.yaml
+      Severity: HIGH
+      Upgrade to 14.2.35: pnpm add next@^14.2.35
+
+      Vulnerabilities:
+      - CVE-2025-55184 (HIGH): https://github.com/vercel/next.js/security/advisories/GHSA-mwv6-3258-q52c
+      - CVE-2025-67779 (HIGH): https://github.com/vercel/next.js/security/advisories/GHSA-5j59-xgg2-r9c4
+
+For assistance, visit https://station.railway.com/new?type=technical
+
+---
+
+can we add use latest dependencies? minium 1 week old
+
+---
+
+web still fails, can you check via railway cli?
+
+---
+
+for both backend and web, can we setup the npm and uv such that they never upgrade to very recently released deps (2 weeks) as a security measure to defend against supply chain attacks?
+
+---
+
+okay, we need to switch to railpack, here's the diagnosis from railway:
+
+Remove the NIXPACKS builder setting in web/railway.json to switch to Railpack, which fixes the build failure. Nixpacks generates a directory-type cache mount targeting /app/tsconfig.tsbuildinfo, but that path is a file, causing Docker to fail with "not a directory". The same error has occurred across multiple deployments, confirming this is a persistent Nixpacks issue with TypeScript incremental builds.
+
+---
+
+I am using custom domains:
+web (assumed 80 port) -> agents.prayash.dev
+backend (assumed 8000 port) -> agents-api.prayash.dev
+
+---
+
+backend is failing as TEMPORAL_HOST is not set, I have created the namespace, host is: agent-labs.cy3oe.tmprl.cloud:7233
+
+---
+
+since api key string
+
+---
+
+okay, the backend is now up, for web the fix is:
+Update the start command in web/railway.json to use $PORT instead of the hardcoded port 3000. The app starts with "next start -p 3000" but Railway's healthcheck and proxy target the dynamically assigned $PORT, so all healthcheck attempts fail with "service unavailable". The build and app startup both succeed, confirming the only issue is the port mismatch.
+
+---
+
+Why are there some unstaged changes?
+
+---
+
+now that it's working, can you switch to railway.toml for both web and backend?

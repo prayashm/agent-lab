@@ -1,0 +1,32 @@
+INFO:     Started server process [29131]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+INFO:     127.0.0.1:57077 - "GET /api/health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57082 - "GET /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57084 - "GET /api/workflows HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57086 - "POST /api/runs HTTP/1.1" 201 Created
+2026-05-24 19:08:52,961 WARNING temporalio.activity Completing activity as failed ({'activity_id': '3', 'activity_type': 'run_agent_step', 'attempt': 1, 'namespace': 'default', 'task_queue': 'yuno-tq', 'workflow_id': 'run:6518e785-7d3e-4299-a0f7-27f39df36bf8', 'workflow_run_id': '019e5a35-c17f-7dde-b22b-ef56756c9298', 'workflow_type': 'OrchestratorWorkflow'})
+Traceback (most recent call last):
+  File "/Users/prayash/learn/yuno/backend/.venv/lib/python3.12/site-packages/temporalio/worker/_activity.py", line 359, in _handle_start_activity_task
+    result = await self._execute_activity(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/prayash/learn/yuno/backend/.venv/lib/python3.12/site-packages/temporalio/worker/_activity.py", line 714, in _execute_activity
+    return await impl.execute_activity(input)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/prayash/learn/yuno/backend/.venv/lib/python3.12/site-packages/temporalio/worker/_activity.py", line 909, in execute_activity
+    return await input.fn(*input.args)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/Users/prayash/learn/yuno/backend/app/temporal_app/activities.py", line 149, in run_agent_step
+    raise ApplicationError(msg, type="MissingAPIKey", non_retryable=True)
+temporalio.exceptions.ApplicationError: MissingAPIKey: OPENROUTER_API_KEY is not set. Open /settings, paste your key, save.
+INFO:     127.0.0.1:57090 - "GET /api/runs/6518e785-7d3e-4299-a0f7-27f39df36bf8/events HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57092 - "GET /api/runs/6518e785-7d3e-4299-a0f7-27f39df36bf8 HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57127 - "GET /api/health HTTP/1.1" 200 OK
+2026-05-24 19:09:41,156 INFO yuno.settings Settings updated: ['DEFAULT_MODEL']
+INFO:     127.0.0.1:57132 - "PATCH /api/settings HTTP/1.1" 200 OK
+2026-05-24 19:10:17,766 INFO yuno.settings Settings updated: ['DEFAULT_MODEL', 'OPENROUTER_API_KEY']
+INFO:     127.0.0.1:57187 - "PATCH /api/settings HTTP/1.1" 200 OK
+INFO:     127.0.0.1:57189 - "GET /api/settings HTTP/1.1" 200 OK
+2026-05-24 19:10:18,113 INFO yuno.settings Settings updated: ['OPENROUTER_API_KEY', 'TELEGRAM_BOT_TOKEN']
+INFO:     127.0.0.1:57192 - "PATCH /api/settings HTTP/1.1" 200 OK

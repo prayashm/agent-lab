@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { api, type Settings } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
-import { Check, KeyRound } from "lucide-react";
+import { AlertCircle, Check, KeyRound } from "lucide-react";
 
 export default function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
@@ -12,26 +12,40 @@ export default function SettingsPage() {
   const [model, setModel] = useState("");
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    api.getSettings().then((v) => {
-      setS(v);
-      setModel(v.default_model);
-    });
+    api.getSettings()
+      .then((v) => {
+        setS(v);
+        setModel(v.default_model);
+      })
+      .catch((e) => setError(`Could not load settings: ${e?.message ?? e}`));
   }, []);
 
   const save = async () => {
+    setError(null);
     setSaving(true);
-    const payload: any = { default_model: model };
-    if (openrouter) payload.openrouter_api_key = openrouter;
-    if (tg) payload.telegram_bot_token = tg;
-    const next = await api.updateSettings(payload);
-    setS(next);
-    setOpenrouter("");
-    setTg("");
-    setSaving(false);
-    setSavedAt(Date.now());
-    setTimeout(() => setSavedAt(null), 2500);
+    try {
+      const payload: any = {};
+      if (model && model !== s?.default_model) payload.default_model = model;
+      if (openrouter) payload.openrouter_api_key = openrouter;
+      if (tg) payload.telegram_bot_token = tg;
+      if (Object.keys(payload).length === 0) {
+        setError("Nothing to save — fill in at least one field.");
+        return;
+      }
+      const next = await api.updateSettings(payload);
+      setS(next);
+      setOpenrouter("");
+      setTg("");
+      setSavedAt(Date.now());
+      setTimeout(() => setSavedAt(null), 2500);
+    } catch (e: any) {
+      setError(String(e?.message ?? e));
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -46,6 +60,15 @@ export default function SettingsPage() {
         }
       />
       <div className="flex-1 overflow-auto px-8 py-6 max-w-2xl space-y-5">
+        {error ? (
+          <div className="card border-red-700/60 bg-red-900/20 text-red-200 flex items-start gap-2">
+            <AlertCircle size={18} className="mt-0.5 shrink-0" />
+            <div>
+              <div className="font-semibold">Couldn’t save</div>
+              <div className="text-sm font-mono break-all">{error}</div>
+            </div>
+          </div>
+        ) : null}
         <div className="card">
           <div className="flex items-center gap-2 mb-3">
             <KeyRound size={16} className="text-ink-300" />
@@ -96,8 +119,9 @@ export default function SettingsPage() {
           </p>
           <input className="input font-mono text-xs" value={model} onChange={(e) => setModel(e.target.value)} />
           <div className="mt-2 text-[11px] text-ink-400">
-            Examples: <code>openrouter/moonshotai/kimi-k2</code>,{" "}
-            <code>openrouter/minimax/minimax-m1</code>, <code>openrouter/anthropic/claude-3.5-sonnet</code>.
+            Examples: <code>openrouter/moonshotai/kimi-k2.6</code>,{" "}
+            <code>openrouter/moonshotai/kimi-k2-thinking</code>,{" "}
+            <code>openrouter/anthropic/claude-3.5-sonnet</code>.
           </div>
         </div>
 

@@ -21,7 +21,7 @@ class AgentBase(BaseModel):
     name: str
     role: str = ""
     system_prompt: str = ""
-    model: str = "openrouter/moonshotai/kimi-k2"
+    model: str = "openrouter/moonshotai/kimi-k2.6"
     tools: list[str] = Field(default_factory=list)
     channels: list[str] = Field(default_factory=list)
     schedule: str | None = None

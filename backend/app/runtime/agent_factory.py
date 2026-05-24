@@ -49,18 +49,24 @@ def _strip_openrouter_prefix(model: str) -> str:
 
 
 def get_model(model_string: str) -> OpenAIChatModel:
-    if model_string in _model_cache:
-        return _model_cache[model_string]
-    api_key = settings.openrouter_api_key
-    if not api_key:
-        # Defer the error to call time so CRUD / tests still work without a key.
-        api_key = "missing-openrouter-api-key"
+    """Build (or reuse) a Pydantic AI model bound to the current OpenRouter key.
+
+    We re-read settings each call so changes from the Settings page take effect
+    without a process restart. The cache key includes a fingerprint of the key
+    so rotating the API key picks up a fresh model instance.
+    """
+    from app.config import get_settings as _gs
+
+    api_key = _gs().openrouter_api_key or "missing-openrouter-api-key"
+    cache_key = f"{model_string}::{api_key[:10]}"
+    if cache_key in _model_cache:
+        return _model_cache[cache_key]
     provider = OpenRouterProvider(api_key=api_key)
     model = OpenAIChatModel(
         model_name=_strip_openrouter_prefix(model_string),
         provider=provider,
     )
-    _model_cache[model_string] = model
+    _model_cache[cache_key] = model
     return model
 
 

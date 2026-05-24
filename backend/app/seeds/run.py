@@ -29,7 +29,7 @@ SEED_AGENTS = [
             "3-5 high-quality facts on the user's topic. Cite each fact with its URL. "
             "Output a concise markdown list of findings."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": ["web_search"],
         "channels": [],
         "guardrails": [{"kind": "max_words", "value": 400}],
@@ -43,7 +43,7 @@ SEED_AGENTS = [
             "in markdown. Lead with the headline, then 3 bullet takeaways, then a "
             "one-sentence implication. No fluff."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": ["workspace_write"],
         "channels": [],
         "guardrails": [{"kind": "max_words", "value": 300}],
@@ -58,7 +58,7 @@ SEED_AGENTS = [
             "the single word APPROVED on its own line. Otherwise respond with "
             "REVISE: <one sentence of specific feedback>."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": [],
         "channels": [],
         "guardrails": [{"kind": "max_words", "value": 60}],
@@ -70,7 +70,7 @@ SEED_AGENTS = [
             "You receive an approved brief. Reply with the brief verbatim, prefixed "
             "by a single line: 'Brief ready ⤵'. Do not call any tools."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": [],
         "channels": ["telegram"],
         "guardrails": [],
@@ -84,7 +84,7 @@ SEED_AGENTS = [
             "ESCALATE = anything else, especially complaints, refunds, or unclear asks. "
             "Reply with only the single label."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": [],
         "channels": ["telegram"],
         "guardrails": [{"kind": "max_words", "value": 4}],
@@ -97,7 +97,7 @@ SEED_AGENTS = [
             "know, use memory_read first to look up any saved notes. End with a "
             "single sentence offering further help."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": ["memory_read", "memory_write"],
         "channels": ["telegram"],
         "guardrails": [{"kind": "max_words", "value": 120}],
@@ -109,7 +109,7 @@ SEED_AGENTS = [
             "You handle escalated tickets. Summarize the user's issue in one "
             "sentence, then ask one clarifying question. Be brief and warm."
         ),
-        "model": "openrouter/moonshotai/kimi-k2",
+        "model": "openrouter/moonshotai/kimi-k2.6",
         "tools": [],
         "channels": ["telegram"],
         "guardrails": [{"kind": "max_words", "value": 80}],
@@ -165,6 +165,13 @@ async def seed() -> None:
                 s.add(row)
                 await s.flush()
                 log.info("Seeded agent: %s", spec["name"])
+            else:
+                # Refresh model + system_prompt + tools on existing rows so
+                # re-seeding after a model bump (e.g. kimi-k2 → k2.6) takes
+                # effect. We leave user-edited names and guardrails alone.
+                if row.model != spec["model"]:
+                    log.info("Updating model for %s: %s → %s", row.name, row.model, spec["model"])
+                    row.model = spec["model"]
             ids[spec["name"]] = row.id
 
         templates = [

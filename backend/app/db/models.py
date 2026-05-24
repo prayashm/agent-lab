@@ -31,7 +31,7 @@ class Agent(Base):
     name: Mapped[str] = mapped_column(String, unique=True, index=True)
     role: Mapped[str] = mapped_column(String, default="")
     system_prompt: Mapped[str] = mapped_column(Text, default="")
-    model: Mapped[str] = mapped_column(String, default="openrouter/moonshotai/kimi-k2")
+    model: Mapped[str] = mapped_column(String, default="openrouter/moonshotai/kimi-k2.6")
     # Allowlist of tool names from app.runtime.tool_registry
     tools: Mapped[list[str]] = mapped_column(JSON, default=list)
     # E.g. ["telegram"] — channels this agent listens on

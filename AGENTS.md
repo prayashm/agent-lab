@@ -8,6 +8,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Start everything locally (Temporal dev server + backend + frontend)
 make dev
 
+# Start local Postgres for app/test DBs
+docker compose up -d postgres
+
 # Run backend tests (40 tests, ~4s, no real LLM calls)
 make test
 
@@ -28,6 +31,9 @@ make upgrade-deps
 
 # Kill all local services
 make kill
+
+# Stop local Postgres
+docker compose down
 ```
 
 The backend runs on `http://localhost:8000`, frontend on `http://localhost:3000`, Temporal UI on `http://localhost:8233`.
@@ -84,7 +90,9 @@ A FastAPI process embeds both a Temporal worker and a Telegram poller as backgro
 
 ## Testing
 
-Tests run against a real Postgres instance. Set `DATABASE_URL=postgresql+asyncpg://localhost/yuno_test` before running (`make test` reads `.env`). The conftest creates tables at session start and drops them after. It patches `session_module.engine` and `SessionLocal` via `monkeypatch` before any app code runs. The FastAPI `client` fixture skips the lifespan (no Temporal connection, no poller).
+Tests run against a real Postgres instance. Start the local container with `docker compose up -d postgres`; it creates `agent-lab` for the app and `agent-lab_test` for tests. Local defaults assume `DATABASE_URL=postgresql+asyncpg://localhost/agent-lab` for app/dev and `postgresql+asyncpg://localhost/agent-lab_test` for tests. The compose file uses trust auth and defaults the DB user to `$USER`, matching URLs that omit an explicit user. If you override `POSTGRES_USER`, include that user in `DATABASE_URL`.
+
+The conftest creates tables at session start and drops them after. It patches `session_module.engine` and `SessionLocal` via `monkeypatch` before any app code runs. The FastAPI `client` fixture skips the lifespan (no Temporal connection, no poller).
 
 Workflow tests use `temporalio.testing.WorkflowEnvironment` with a stub `run_agent_step` activity — no LLM calls. Time-skipping lets schedule/timeout tests run instantly.
 

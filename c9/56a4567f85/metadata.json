@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "c956a4567f85",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "Makefile",
+    "README.md",
+    "backend/app/api/ws.py",
+    "backend/app/channels/telegram_poller.py",
+    "backend/app/db/session.py",
+    "backend/app/main.py",
+    "backend/app/runtime/tools.py",
+    "backend/pyproject.toml",
+    "backend/tests/conftest.py",
+    "web/app/layout.tsx",
+    "web/package.json"
+  ],
+  "sessions": [
+    {
+      "metadata": "/c9/56a4567f85/0/metadata.json",
+      "transcript": "/c9/56a4567f85/0/full.jsonl",
+      "content_hash": "/c9/56a4567f85/0/content_hash.txt",
+      "prompt": "/c9/56a4567f85/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 298,
+    "cache_creation_tokens": 1590088,
+    "cache_read_tokens": 47943977,
+    "output_tokens": 170391,
+    "api_call_count": 242
+  }
+}

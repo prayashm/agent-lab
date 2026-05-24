@@ -60,7 +60,12 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def require_api_key(request: Request, call_next):
         secret = get_settings().api_secret
-        if secret and request.url.path.startswith("/api/") and request.url.path != "/api/health":
+        if (
+            secret
+            and request.method != "OPTIONS"
+            and request.url.path.startswith("/api/")
+            and request.url.path != "/api/health"
+        ):
             if request.headers.get("X-API-Key") != secret:
                 return JSONResponse({"detail": "Unauthorized"}, status_code=401)
         return await call_next(request)

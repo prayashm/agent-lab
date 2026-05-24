@@ -1,8 +1,22 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
-
+@import "tailwindcss";
 @import "@xyflow/react/dist/style.css";
+
+@theme {
+  --color-ink-50: #f6f7f9;
+  --color-ink-100: #eceef2;
+  --color-ink-200: #d3d8e1;
+  --color-ink-300: #a4adbd;
+  --color-ink-400: #737e92;
+  --color-ink-500: #525c70;
+  --color-ink-600: #3a4254;
+  --color-ink-700: #262c3b;
+  --color-ink-800: #181d28;
+  --color-ink-900: #0c1018;
+  --color-accent: #ff8a3d;
+  --color-accent-soft: #ffb986;
+  --font-sans: ui-sans-serif, system-ui, Inter, sans-serif;
+  --font-mono: ui-monospace, Menlo, monospace;
+}
 
 :root {
   color-scheme: dark;

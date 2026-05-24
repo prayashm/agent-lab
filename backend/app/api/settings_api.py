@@ -18,7 +18,7 @@ from fastapi import APIRouter, HTTPException
 from app.api.schemas import SettingsRead, SettingsUpdate
 from app.config import get_settings
 
-log = logging.getLogger("yuno.settings")
+log = logging.getLogger("agentlab.settings")
 router = APIRouter(prefix="/api/settings", tags=["settings"])
 
 

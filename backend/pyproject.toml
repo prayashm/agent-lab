@@ -1,5 +1,5 @@
 [project]
-name = "yuno-backend"
+name = "agent-lab-backend"
 version = "0.1.0"
 description = "AI Agent Orchestration Platform — backend"
 requires-python = ">=3.12"
@@ -12,6 +12,8 @@ dependencies = [
     "litellm>=1.52",
     "sqlalchemy[asyncio]>=2.0",
     "aiosqlite>=0.20",
+    "asyncpg>=0.30",
+    "greenlet>=3.0",
     "alembic>=1.13",
     "temporalio>=1.7",
     "python-telegram-bot>=21.6",

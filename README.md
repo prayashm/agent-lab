@@ -1,6 +1,6 @@
-# Yuno — AI Agent Orchestration Platform
+# Agent Lab — AI Agent Orchestration Reference
 
-> Yuno AI Engineer Hiring Challenge submission.
+> AI Agent Orchestration reference implementation submission.
 
 A local-first platform for building, configuring, and running AI agents that collaborate over a real durable runtime. Agents have **personality (system prompt, role), tools, channels, schedules, memory, guardrails, and interaction rules**. They’re wired into **visual workflows** with conditional edges and feedback loops. At least one agent is reachable on **Telegram** so a human can talk to it.
 

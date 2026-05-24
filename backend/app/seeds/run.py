@@ -16,7 +16,7 @@ from app.db.models import Agent as AgentModel
 from app.db.models import Workflow
 from app.db.session import session_scope
 
-log = logging.getLogger("yuno.seeds")
+log = logging.getLogger("agentlab.seeds")
 logging.basicConfig(level=logging.INFO)
 
 

@@ -4,7 +4,7 @@ Tools are bound late so they capture the current run_id + agent_id. The
 factory returns an Agent that, on `.run(...)`, produces:
   - a string output (validated against guardrails),
   - tool-call traces (captured via Pydantic AI's message history),
-  - token usage we record into SQLite.
+  - token usage we record into Postgres.
 """
 
 from __future__ import annotations

@@ -11,15 +11,8 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import get_settings
 
-settings = get_settings()
-
-
 def _normalize_database_url(url: str) -> str:
-    """Allow Railway-style `postgres://` URLs (without `+asyncpg`).
-
-    Railway's PG add-on injects DATABASE_URL as `postgres://user:pw@host/db`.
-    SQLAlchemy async needs `postgresql+asyncpg://`. Normalize transparently.
-    """
+    """Rewrite Railway-style postgres:// URLs to the asyncpg scheme."""
     if url.startswith("postgres://"):
         return "postgresql+asyncpg://" + url[len("postgres://"):]
     if url.startswith("postgresql://") and "+asyncpg" not in url:
@@ -27,12 +20,12 @@ def _normalize_database_url(url: str) -> str:
     return url
 
 
-_engine_kwargs: dict = {"echo": False, "future": True}
-if settings.database_url.startswith(("postgres://", "postgresql://")):
-    # Keep connections fresh across Railway's idle drops.
-    _engine_kwargs["pool_pre_ping"] = True
-
-engine = create_async_engine(_normalize_database_url(settings.database_url), **_engine_kwargs)
+engine = create_async_engine(
+    _normalize_database_url(get_settings().database_url),
+    echo=False,
+    future=True,
+    pool_pre_ping=True,
+)
 
 SessionLocal = async_sessionmaker(
     engine,

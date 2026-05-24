@@ -20,7 +20,7 @@ Then open **http://localhost:3000** and drop your OpenRouter API key + Telegram 
 backend/        FastAPI + Temporal worker + Pydantic AI runtime + Telegram poller
   app/
     api/        REST CRUD: agents, workflows, runs, messages, settings  +  WebSocket
-    db/         SQLAlchemy models, async SQLite session
+    db/         SQLAlchemy models, async Postgres session
     runtime/    Pydantic AI agent factory, tool impls, guardrails, conditions, cost
     temporal_app/  OrchestratorWorkflow + activities + in-process event bus
     channels/   Telegram poller (long-polling, no tunnel needed)
@@ -50,7 +50,7 @@ Makefile        make dev | test | seed | kill | clean | fmt
 └──────────┬───────────────────────────────────────────┬───────────────┘
            │ start workflow / signal                   │ event log
 ┌──────────▼───────────────────┐         ┌─────────────▼───────────────┐
-│ Temporal dev-server          │         │ SQLite                      │
+│ Temporal dev-server          │         │ Postgres                    │
 │   OrchestratorWorkflow       │◀───────▶│  agents · workflows · runs  │
 │   run_agent_step activity ──┐│         │  events · messages          │
 │   (Pydantic AI + LiteLLM)   ││         │  token_usage · memory_notes │
@@ -65,7 +65,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full picture, includi
 
 We chose **Pydantic AI + LiteLLM + Temporal** for three reasons:
 
-1. **Pydantic AI** is Pydantic-v2 native (so it talks the same language as FastAPI request models and SQLAlchemy column types), exposes typed `Agent`s with decorator-bound tools, supports `@output_validator` (a perfect fit for guardrails with automatic retry), and lets us inject per-call deps (`run_id`, `agent_id`) into every tool. The result is that *the same `AgentModel` row in SQLite materializes deterministically into a runnable agent*.
+1. **Pydantic AI** is Pydantic-v2 native (so it talks the same language as FastAPI request models and SQLAlchemy column types), exposes typed `Agent`s with decorator-bound tools, supports `@output_validator` (a perfect fit for guardrails with automatic retry), and lets us inject per-call deps (`run_id`, `agent_id`) into every tool. The result is that *the same `AgentModel` row materializes deterministically into a runnable agent*.
 
 2. **LiteLLM** gives us BYOK with 100+ providers and the pricing tables that back our `cost_usd` accounting. The evaluator brings one OpenRouter key and can switch the per-agent `model` field to anything LiteLLM understands — Kimi K2, MiniMax, Claude, GPT-4o.
 

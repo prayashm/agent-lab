@@ -1,8 +1,8 @@
 """Test fixtures.
 
-We use a fresh in-memory SQLite per test via dependency override + the engine's
-StaticPool so a single connection backs the whole test (the in-memory DB lives
-only for that connection).
+Tests run against a real Postgres instance. Set DATABASE_URL to a test database
+before running (e.g. postgresql+asyncpg://localhost/agent-lab_test). Tables are
+created before each test session and dropped after.
 """
 
 from __future__ import annotations
@@ -15,10 +15,9 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
-from sqlalchemy.pool import StaticPool
 
 # Force test config before importing the app
-os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://localhost/agent-lab_test")
 os.environ.setdefault("OPENROUTER_API_KEY", "test-key-not-real")
 os.environ.setdefault("TELEGRAM_BOT_TOKEN", "")
 os.environ.setdefault("WORKSPACE_DIR", str(pathlib.Path("/tmp/agent-lab-test-workspace")))
@@ -27,16 +26,15 @@ from app.db import session as session_module  # noqa: E402
 from app.db.models import Base  # noqa: E402
 
 
-@pytest_asyncio.fixture
-async def test_engine() -> AsyncGenerator:
-    engine = create_async_engine(
-        "sqlite+aiosqlite:///:memory:",
-        connect_args={"check_same_thread": False},
-        poolclass=StaticPool,
-    )
+@pytest_asyncio.fixture(scope="session")
+async def test_engine():
+    url = os.environ["DATABASE_URL"]
+    engine = create_async_engine(url, echo=False, future=True)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield engine
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.drop_all)
     await engine.dispose()
 
 

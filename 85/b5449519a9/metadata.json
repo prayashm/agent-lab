@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "85b5449519a9",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "CLAUDE.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/85/b5449519a9/0/metadata.json",
+      "transcript": "/85/b5449519a9/0/full.jsonl",
+      "content_hash": "/85/b5449519a9/0/content_hash.txt",
+      "prompt": "/85/b5449519a9/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 523,
+    "cache_creation_tokens": 1867419,
+    "cache_read_tokens": 64149459,
+    "output_tokens": 226305,
+    "api_call_count": 422
+  }
+}

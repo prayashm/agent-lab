@@ -77,3 +77,7 @@ can we add use latest dependencies? minium 1 week old
 ---
 
 web still fails, can you check via railway cli?
+
+---
+
+for both backend and web, can we setup the npm and uv such that they never upgrade to very recently released deps (2 weeks) as a security measure to defend against supply chain attacks?

@@ -29,19 +29,35 @@ async def get_temporal_client() -> Client:
     global _client
     if _client is None:
         s = get_settings()
-        tls: TLSConfig | bool = False
+        api_key = os.environ.get("TEMPORAL_API_KEY", "")
         cert_pem = os.environ.get("TEMPORAL_TLS_CERT", "")
         key_pem = os.environ.get("TEMPORAL_TLS_KEY", "")
-        if cert_pem and key_pem:
-            tls = TLSConfig(
-                client_cert=cert_pem.encode(),
-                client_private_key=key_pem.encode(),
+
+        if api_key:
+            # Temporal Cloud API key auth — TLS required but no client certs.
+            tls: TLSConfig | bool = True
+            _client = await Client.connect(
+                s.temporal_host,
+                namespace=s.temporal_namespace,
+                api_key=api_key,
+                tls=tls,
             )
-        _client = await Client.connect(
-            s.temporal_host,
-            namespace=s.temporal_namespace,
-            tls=tls,
-        )
+        elif cert_pem and key_pem:
+            # Temporal Cloud mTLS cert auth.
+            _client = await Client.connect(
+                s.temporal_host,
+                namespace=s.temporal_namespace,
+                tls=TLSConfig(
+                    client_cert=cert_pem.encode(),
+                    client_private_key=key_pem.encode(),
+                ),
+            )
+        else:
+            # Local dev — no TLS.
+            _client = await Client.connect(
+                s.temporal_host,
+                namespace=s.temporal_namespace,
+            )
     return _client
 
 

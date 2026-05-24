@@ -8,7 +8,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from app.temporal_app.events import get_event_bus
 
-log = logging.getLogger("yuno.ws")
+log = logging.getLogger("agentlab.ws")
 router = APIRouter()
 
 

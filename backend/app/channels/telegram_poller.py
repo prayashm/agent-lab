@@ -23,7 +23,7 @@ from app.temporal_app.activities import persist_message
 from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
 
-log = logging.getLogger("yuno.telegram")
+log = logging.getLogger("agentlab.telegram")
 
 _task: asyncio.Task | None = None
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Activity, Bot, MessageSquare, Settings, Workflow } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Yuno — AI Agent Orchestration",
+  title: "Agent Lab — AI Agent Orchestration",
   description: "Build, configure, and run AI agents on a real runtime.",
 };
 
@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <aside className="w-56 border-r border-ink-700 bg-ink-900/80 px-3 py-4 flex flex-col gap-1">
           <Link href="/" className="px-3 py-3 mb-2">
             <div className="text-xl font-semibold tracking-tight">
-              <span className="text-accent">Yuno</span>
+              <span className="text-accent">Agent Lab</span>
             </div>
             <div className="text-[11px] uppercase tracking-widest text-ink-400">Orchestrator</div>
           </Link>
@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
           ))}
           <div className="mt-auto px-3 py-2 text-[11px] text-ink-400">
-            <div>Built for Yuno AI</div>
+            <div>Reference implementation</div>
             <div>v0.1.0</div>
           </div>
         </aside>

@@ -21,7 +21,7 @@ from sqlalchemy.pool import StaticPool
 os.environ.setdefault("DATABASE_URL", "sqlite+aiosqlite:///:memory:")
 os.environ.setdefault("OPENROUTER_API_KEY", "test-key-not-real")
 os.environ.setdefault("TELEGRAM_BOT_TOKEN", "")
-os.environ.setdefault("WORKSPACE_DIR", str(pathlib.Path("/tmp/yuno-test-workspace")))
+os.environ.setdefault("WORKSPACE_DIR", str(pathlib.Path("/tmp/agent-lab-test-workspace")))
 
 from app.db import session as session_module  # noqa: E402
 from app.db.models import Base  # noqa: E402

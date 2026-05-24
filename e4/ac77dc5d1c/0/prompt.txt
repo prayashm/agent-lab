@@ -1,4 +1,4 @@
-Problem statement in @"Yuno AI Engineer Challenge.pdf",
+Problem statement in @"agentlab AI Engineer Challenge.pdf",
 plan an implementation
 check with for choice of tech stack, test cases - one by one
 
@@ -10,7 +10,7 @@ run make dev and try it
 
 ---
 
-done, can we scrub the name "Yuno" from everywhere in the app and code, including commits?
+done, can we scrub the name "agentlab" from everywhere in the app and code, including commits?
 I am not sure if the company would want their name, could leak the assignment
 
 this app need to be deployed, and I need to submit a hosted link of the app in submission
@@ -101,8 +101,3 @@ backend is failing as TEMPORAL_HOST is not set, I have created the namespace, ho
 ---
 
 since api key string
-
----
-
-okay, the backend is now up, for web the fix is:
-Update the start command in web/railway.json to use $PORT instead of the hardcoded port 3000. The app starts with "next start -p 3000" but Railway's healthcheck and proxy target the dynamically assigned $PORT, so all healthcheck attempts fail with "service unavailable". The build and app startup both succeed, confirming the only issue is the port mismatch.

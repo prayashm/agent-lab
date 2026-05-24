@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import asyncio
+import os
 
-from temporalio.client import Client
+from temporalio.client import Client, TLSConfig
 from temporalio.worker import Worker
 
 from app.config import get_settings
@@ -28,7 +29,19 @@ async def get_temporal_client() -> Client:
     global _client
     if _client is None:
         s = get_settings()
-        _client = await Client.connect(s.temporal_host, namespace=s.temporal_namespace)
+        tls: TLSConfig | bool = False
+        cert_pem = os.environ.get("TEMPORAL_TLS_CERT", "")
+        key_pem = os.environ.get("TEMPORAL_TLS_KEY", "")
+        if cert_pem and key_pem:
+            tls = TLSConfig(
+                client_cert=cert_pem.encode(),
+                client_private_key=key_pem.encode(),
+            )
+        _client = await Client.connect(
+            s.temporal_host,
+            namespace=s.temporal_namespace,
+            tls=tls,
+        )
     return _client
 
 

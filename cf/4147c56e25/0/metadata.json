@@ -1,0 +1,90 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "cf4147c56e25",
+  "session_id": "019e5bab-5c39-72e0-8791-abf19dee1fee",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-24T20:35:42.373006Z",
+  "branch": "main",
+  "checkpoints_count": 3,
+  "files_touched": [
+    "AGENTS.md",
+    "docker-compose.yml",
+    "docker/postgres/init/01-create-test-db.sql"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "b0818ec91ac0",
+  "token_usage": {
+    "input_tokens": 61766,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 684160,
+    "output_tokens": 10344,
+    "api_call_count": 19
+  },
+  "session_metrics": {
+    "turn_count": 3
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-24T20:35:42.365276Z",
+    "agent_lines": 31,
+    "agent_removed": 1,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 31,
+    "total_lines_changed": 32,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 26,
+      "user_lines_removed": 35,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        ".env.example": 2,
+        "README.md": 3,
+        "backend/app/config.py": 1,
+        "backend/app/db/init_db.py": 1,
+        "backend/app/db/session.py": 7,
+        "backend/app/runtime/agent_factory.py": 1,
+        "backend/app/temporal_app/events.py": 1,
+        "backend/tests/conftest.py": 10
+      },
+      "user_removed_per_file": {
+        ".env.example": 1,
+        "README.md": 3,
+        "backend/app/config.py": 1,
+        "backend/app/db/init_db.py": 1,
+        "backend/app/db/session.py": 14,
+        "backend/app/runtime/agent_factory.py": 1,
+        "backend/app/temporal_app/events.py": 1,
+        "backend/pyproject.toml": 1,
+        "backend/tests/conftest.py": 12
+      }
+    },
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 22,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 31,
+      "agent_lines_removed": 1
+    },
+    {
+      "checkpoint_number": 4,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 31,
+      "agent_lines_removed": 1
+    }
+  ]
+}

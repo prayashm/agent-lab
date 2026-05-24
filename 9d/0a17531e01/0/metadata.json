@@ -1,0 +1,54 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "9d0a17531e01",
+  "session_id": "019e5bbf-843e-7750-8791-cf4c62084ebf",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-24T20:51:36.66538Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "backend/app/api/settings_api.py",
+    "backend/app/db/models.py",
+    "backend/app/main.py",
+    "backend/app/runtime/tools.py"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "7c8a91959ce2",
+  "token_usage": {
+    "input_tokens": 53309,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 152960,
+    "output_tokens": 2409,
+    "api_call_count": 5
+  },
+  "session_metrics": {
+    "turn_count": 1
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-24T20:51:36.657487Z",
+    "agent_lines": 18,
+    "agent_removed": 48,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 18,
+    "total_lines_changed": 66,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 67,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        "backend/app/db/app_settings.py": 48,
+        "backend/app/db/models.py": 16,
+        "backend/app/main.py": 3
+      }
+    }
+  ]
+}

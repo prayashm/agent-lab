@@ -1,0 +1,2 @@
+research best 2 template / existing workflows to keep in this demo
+check @docs-internal/challenge.pdf

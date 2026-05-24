@@ -4,8 +4,11 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import JSON, ForeignKey, String, Text, func
+from sqlalchemy import JSON, TIMESTAMP, ForeignKey, String, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+# Postgres requires timezone-aware columns when inserting tz-aware datetimes.
+_ts = TIMESTAMP(timezone=True)
 
 
 def _uuid() -> str:
@@ -43,9 +46,9 @@ class Agent(Base):
     guardrails: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     skills: Mapped[list[str]] = mapped_column(JSON, default=list)
     interaction_rules: Mapped[str] = mapped_column(Text, default="")
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
-        default=_now, onupdate=_now, server_default=func.now()
+        _ts, default=_now, onupdate=_now, server_default=func.now()
     )
 
 
@@ -63,9 +66,9 @@ class Workflow(Base):
     #         "max_iters": 10}
     graph: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     is_template: Mapped[bool] = mapped_column(default=False)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
-        default=_now, onupdate=_now, server_default=func.now()
+        _ts, default=_now, onupdate=_now, server_default=func.now()
     )
 
 
@@ -81,8 +84,8 @@ class Run(Base):
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     temporal_workflow_id: Mapped[str | None] = mapped_column(String, nullable=True)
     trigger: Mapped[str] = mapped_column(String, default="manual")  # manual|schedule|telegram
-    started_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
-    finished_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    started_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
+    finished_at: Mapped[datetime | None] = mapped_column(_ts, nullable=True)
 
 
 class Event(Base):
@@ -99,7 +102,7 @@ class Event(Base):
     agent_id: Mapped[str | None] = mapped_column(String, nullable=True)
     kind: Mapped[str] = mapped_column(String, index=True)
     payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
 
 
 class Message(Base):
@@ -116,7 +119,7 @@ class Message(Base):
     chat_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
     content: Mapped[str] = mapped_column(Text)
     extra: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
 
 
 class TokenUsage(Base):
@@ -130,7 +133,7 @@ class TokenUsage(Base):
     completion_tokens: Mapped[int] = mapped_column(default=0)
     total_tokens: Mapped[int] = mapped_column(default=0)
     cost_usd: Mapped[float] = mapped_column(default=0.0)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
 
 
 class MemoryNote(Base):
@@ -142,9 +145,9 @@ class MemoryNote(Base):
     agent_id: Mapped[str] = mapped_column(String, index=True)
     key: Mapped[str] = mapped_column(String, index=True)
     value: Mapped[str] = mapped_column(Text)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
-        default=_now, onupdate=_now, server_default=func.now()
+        _ts, default=_now, onupdate=_now, server_default=func.now()
     )
 
 
@@ -162,4 +165,4 @@ class ChannelBinding(Base):
     # Optional override: pin the run to a specific agent ID. If null, use workflow entry.
     agent_id: Mapped[str | None] = mapped_column(String, nullable=True)
     active_run_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(default=_now, server_default=func.now())
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())

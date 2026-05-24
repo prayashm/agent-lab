@@ -4,8 +4,9 @@ import logging
 from contextlib import asynccontextmanager
 
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from app.api import agents as agents_api
 from app.api import messages as messages_api
@@ -37,14 +38,32 @@ async def lifespan(app: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Agent Lab Orchestrator", lifespan=lifespan)
+    s = get_settings()
+    # Disable interactive docs in production (when API_SECRET is configured).
+    docs_url = None if s.api_secret else "/docs"
+    redoc_url = None if s.api_secret else "/redoc"
+
+    app = FastAPI(
+        title="Agent Lab Orchestrator",
+        lifespan=lifespan,
+        docs_url=docs_url,
+        redoc_url=redoc_url,
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],
         allow_credentials=False,
         allow_methods=["*"],
-        allow_headers=["*"],
+        allow_headers=["*", "X-API-Key"],
     )
+
+    @app.middleware("http")
+    async def require_api_key(request: Request, call_next):
+        secret = get_settings().api_secret
+        if secret and request.url.path.startswith("/api/") and request.url.path != "/api/health":
+            if request.headers.get("X-API-Key") != secret:
+                return JSONResponse({"detail": "Unauthorized"}, status_code=401)
+        return await call_next(request)
     app.include_router(agents_api.router)
     app.include_router(workflows_api.router)
     app.include_router(runs_api.router)

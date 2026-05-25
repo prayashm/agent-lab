@@ -38,6 +38,7 @@ seed:
 test-db:
 	@echo "==> Ensuring local Postgres test database"
 	@docker compose up -d postgres
+	@docker compose exec -T postgres sh -lc 'until pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"; do sleep 1; done'
 	@docker compose exec -T postgres sh -lc 'createdb -U "$$POSTGRES_USER" agent-lab_test 2>/dev/null || true'
 
 test: test-db

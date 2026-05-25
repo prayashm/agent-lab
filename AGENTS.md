@@ -90,7 +90,7 @@ A FastAPI process embeds both a Temporal worker and a Telegram poller as backgro
 
 ## Testing
 
-Tests run against a real Postgres instance. Start the local container with `docker compose up -d postgres`; it creates `agent-lab` for the app and `agent-lab_test` for tests. Local defaults assume `DATABASE_URL=postgresql+asyncpg://localhost/agent-lab` for app/dev and `postgresql+asyncpg://localhost/agent-lab_test` for tests. The compose file uses trust auth and defaults the DB user to `$USER`, matching URLs that omit an explicit user. If you override `POSTGRES_USER`, include that user in `DATABASE_URL`.
+Tests run against a real Postgres instance. Start the local container with `docker compose up -d postgres`; it creates `agent-lab` for the app and `agent-lab_test` for tests. Local defaults assume `DATABASE_URL=postgresql+asyncpg://postgres@localhost/agent-lab` for app/dev and `postgresql+asyncpg://postgres@localhost/agent-lab_test` for tests. The compose file uses trust auth and defaults the DB user to `postgres`. If you override `POSTGRES_USER`, include that user in `DATABASE_URL`.
 
 The conftest creates tables at session start and drops them after. It patches `session_module.engine` and `SessionLocal` via `monkeypatch` before any app code runs. The FastAPI `client` fixture skips the lifespan (no Temporal connection, no poller).
 

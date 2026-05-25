@@ -1,1 +1,1 @@
-CREATE DATABASE agent-lab_test;
+CREATE DATABASE "agent-lab_test";

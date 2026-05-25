@@ -1,8 +1,8 @@
 """Test fixtures.
 
 Tests run against a real Postgres instance. Set DATABASE_URL to a test database
-before running (e.g. postgresql+asyncpg://localhost/agent-lab_test). Tables are
-created before each test session and dropped after.
+before running (e.g. postgresql+asyncpg://postgres@localhost/agent-lab_test).
+Tables are created before each test session and dropped after.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from sqlalchemy.pool import NullPool
 
 # Force test config before importing the app
-os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://localhost/agent-lab_test")
+os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://postgres@localhost/agent-lab_test")
 os.environ.setdefault("OPENROUTER_API_KEY", "test-key-not-real")
 os.environ.setdefault("TELEGRAM_BOT_TOKEN", "")
 os.environ.setdefault("WORKSPACE_DIR", str(pathlib.Path("/tmp/agent-lab-test-workspace")))

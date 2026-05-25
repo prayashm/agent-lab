@@ -1,0 +1,9 @@
+interesting, it deployed to agents.prayash.dev - but the delete doesn't work there
+
+---
+
+yes
+
+---
+
+on the delete fix, I want to delete "Research and Summarize" a workflow that I created

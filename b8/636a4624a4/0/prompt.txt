@@ -1,0 +1,9 @@
+investigate commit 4c754a8, is the docker-compose and .env.example change make sense?
+
+---
+
+can we not have 'prayash'? I would want this to be personal information free
+
+---
+
+run the tests to be sure

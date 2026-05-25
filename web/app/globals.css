@@ -67,3 +67,15 @@ body {
 .react-flow__node {
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Override React Flow Controls button defaults to match dark theme.
+   The .dark class variant in @xyflow/react only fires when .dark is on
+   the ReactFlow element; we set these globally instead. */
+.react-flow__controls-button {
+  --xy-controls-button-background-color-default: #181d28;
+  --xy-controls-button-border-color-default: #3a4254;
+  --xy-controls-button-color-default: #a4adbd;
+}
+.react-flow__controls-button:hover {
+  --xy-controls-button-background-color-default: #262c3b;
+}

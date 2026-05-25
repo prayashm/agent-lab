@@ -62,6 +62,7 @@ export default function WorkflowsPage() {
                   className="btn-ghost text-red-300 opacity-0 group-hover:opacity-100"
                   onClick={(e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     remove(w.id);
                   }}
                 >

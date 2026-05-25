@@ -25,7 +25,7 @@ _temporal:
 _backend:
 	@sleep 2
 	@echo "==> Backend (http://localhost:8000)"
-	@cd backend && uv run alembic upgrade head && uv run python -m app.seeds.run && uv run python -m app.main 2>&1 | tee $(LOGDIR)/backend.log
+	@cd backend && uv run python -m app.seeds.run && uv run python -m app.main 2>&1 | tee $(LOGDIR)/backend.log
 
 _frontend:
 	@sleep 4

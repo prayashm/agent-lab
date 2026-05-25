@@ -19,11 +19,13 @@ from app.config import get_settings
 from app.db.models import Agent as AgentModel
 from app.db.models import MemoryNote
 from app.db.session import session_scope
+from app.runtime import payments_mock
 
 settings = get_settings()
 
 
 # ---------- web_search ----------
+
 
 async def web_search(query: str, max_results: int = 5) -> list[dict[str, str]]:
     """DuckDuckGo Instant Answer + HTML search (no API key required).
@@ -118,6 +120,7 @@ async def send_telegram(chat_id: str | int, text: str) -> dict[str, Any]:
 
 # ---------- workspace_read / workspace_write ----------
 
+
 def _safe_workspace_path(run_id: str, relative: str) -> Path:
     base = settings.workspace_path / run_id
     base.mkdir(parents=True, exist_ok=True)
@@ -144,6 +147,7 @@ async def workspace_read(run_id: str, path: str) -> dict[str, Any]:
 
 # ---------- memory_read / memory_write ----------
 
+
 async def memory_write(agent_id: str, key: str, value: str) -> dict[str, Any]:
     async with session_scope() as s:
         existing = (
@@ -165,12 +169,15 @@ async def memory_read(agent_id: str, key: str | None = None) -> dict[str, Any]:
             q = q.where(MemoryNote.key == key)
         rows = (await s.execute(q)).scalars().all()
     return {
-        "notes": [{"key": n.key, "value": n.value, "updated_at": n.updated_at.isoformat()} for n in rows]
+        "notes": [
+            {"key": n.key, "value": n.value, "updated_at": n.updated_at.isoformat()} for n in rows
+        ]
     }
 
 
 # ---------- handoff_to_agent (used during free-form runs; full multi-agent
 # graphs are coordinated by OrchestratorWorkflow rather than this tool) ----------
+
 
 async def lookup_agent_by_name(name: str) -> str | None:
     async with session_scope() as s:
@@ -178,3 +185,133 @@ async def lookup_agent_by_name(name: str) -> str | None:
             await s.execute(select(AgentModel).where(AgentModel.name == name))
         ).scalar_one_or_none()
         return agent.id if agent else None
+
+
+# ---------- deterministic payments mock tools ----------
+
+
+async def lookup_merchant(merchant_id_or_name: str) -> dict[str, Any]:
+    merchant = payments_mock.find_merchant(merchant_id_or_name)
+    if merchant is None:
+        return {
+            "ok": False,
+            "merchant": None,
+            "recent_summary": None,
+            "error": "merchant_not_found",
+        }
+    txns = payments_mock.transactions_for_merchant(merchant["id"])
+    summary = payments_mock.summarize_transactions(txns)
+    return {
+        "ok": True,
+        "merchant": merchant,
+        "recent_summary": {
+            **summary,
+            "dominant_failure_code": next(iter(summary["failure_codes"]), None),
+            "high_impact": summary["failed_count"] >= 3 or summary["success_rate"] < 0.7,
+        },
+    }
+
+
+async def search_transactions(
+    merchant_id: str,
+    country: str | None = None,
+    payment_method: str | None = None,
+    status: str | None = None,
+    limit: int = 10,
+) -> dict[str, Any]:
+    merchant = payments_mock.find_merchant(merchant_id)
+    if merchant is None:
+        return {
+            "ok": False,
+            "transactions": [],
+            "aggregate": {},
+            "error": "merchant_not_found",
+        }
+
+    rows = payments_mock.transactions_for_merchant(merchant["id"])
+    if country:
+        rows = [
+            txn
+            for txn in rows
+            if payments_mock.normalize(txn["country"]) == payments_mock.normalize(country)
+        ]
+    if payment_method:
+        rows = [
+            txn
+            for txn in rows
+            if payments_mock.normalize(txn["payment_method"])
+            == payments_mock.normalize(payment_method)
+        ]
+    if status:
+        rows = [
+            txn
+            for txn in rows
+            if payments_mock.normalize(txn["status"]) == payments_mock.normalize(status)
+        ]
+
+    safe_limit = max(1, min(int(limit or 10), 50))
+    return {
+        "ok": True,
+        "transactions": rows[:safe_limit],
+        "aggregate": {
+            **payments_mock.summarize_transactions(rows),
+            "filters": {
+                "merchant_id": merchant["id"],
+                "country": country,
+                "payment_method": payment_method,
+                "status": status,
+                "limit": safe_limit,
+            },
+        },
+    }
+
+
+async def provider_status(
+    provider: str | None = None,
+    country: str | None = None,
+    payment_method: str | None = None,
+) -> dict[str, Any]:
+    rows = payments_mock.PROVIDER_HEALTH
+    if provider:
+        rows = [
+            row
+            for row in rows
+            if payments_mock.normalize(row["provider"]) == payments_mock.normalize(provider)
+        ]
+    if country:
+        rows = [
+            row
+            for row in rows
+            if payments_mock.normalize(row["country"]) == payments_mock.normalize(country)
+        ]
+    if payment_method:
+        rows = [
+            row
+            for row in rows
+            if payments_mock.normalize(row["payment_method"])
+            == payments_mock.normalize(payment_method)
+        ]
+
+    if not rows:
+        return {
+            "ok": False,
+            "provider": provider,
+            "status": "unknown",
+            "incidents": [],
+            "recommendation": "No matching mock provider status was found for the supplied filters.",
+        }
+
+    statuses = {row["status"] for row in rows}
+    overall = "healthy" if statuses == {"healthy"} else "degraded"
+    incidents = [incident for row in rows for incident in row["incidents"]]
+    recommendations = [row["recommendation"] for row in rows]
+    provider_label = (
+        rows[0]["provider"] if len({row["provider"] for row in rows}) == 1 else "multiple"
+    )
+    return {
+        "ok": True,
+        "provider": provider_label,
+        "status": overall,
+        "incidents": incidents,
+        "recommendation": " ".join(dict.fromkeys(recommendations)),
+    }

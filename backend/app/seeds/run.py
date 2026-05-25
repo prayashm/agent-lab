@@ -1,155 +1,318 @@
-"""Seed two workflow templates and the agents they reference.
+"""Seed payments-ops workflow templates and their agents.
 
 Idempotent: safe to run multiple times. Existing rows with the same name are
-left untouched so user edits aren't clobbered.
+left untouched so user edits are not clobbered.
 """
 
 from __future__ import annotations
 
 import asyncio
 import logging
+from typing import Any
 
 from sqlalchemy import select
 
 from app.db.init_db import init_db
 from app.db.models import Agent as AgentModel
-from app.db.models import Workflow
+from app.db.models import MemoryNote, Workflow
 from app.db.session import session_scope
 
 log = logging.getLogger("agentlab.seeds")
 logging.basicConfig(level=logging.INFO)
 
 
-SEED_AGENTS = [
+MODEL = "openrouter/moonshotai/kimi-k2.6"
+
+
+SEED_AGENTS: list[dict[str, Any]] = [
     {
-        "name": "Researcher",
-        "role": "Web researcher",
+        "name": "Payment Triage",
+        "role": "Telegram intake classifier for merchant payment questions",
         "system_prompt": (
-            "You are a careful web researcher. Use the web_search tool to gather "
-            "3-5 high-quality facts on the user's topic. Cite each fact with its URL. "
-            "Output a concise markdown list of findings."
+            "Classify the latest merchant/support message into exactly one label: "
+            "PAYMENT_ISSUE, FAQ, or ESCALATE. PAYMENT_ISSUE means a failed, delayed, "
+            "declined, or missing payment where a merchant, country, provider, payment "
+            "method, or transaction clue is present. FAQ means a general operational "
+            "question about refunds, settlement timing, payment-method support, or retry "
+            "policy. ESCALATE means legal/compliance risk, angry customer impact, missing "
+            "context, or anything you cannot safely classify. Output only the label."
         ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
-        "tools": ["web_search"],
-        "channels": [],
-        "guardrails": [{"kind": "max_words", "value": 400}],
-        "interaction_rules": "Always include source URLs. Never invent citations.",
-    },
-    {
-        "name": "Writer",
-        "role": "Drafts a tight brief",
-        "system_prompt": (
-            "You are a writer. Given research findings, produce a 150-250 word brief "
-            "in markdown. Lead with the headline, then 3 bullet takeaways, then a "
-            "one-sentence implication. No fluff."
-        ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
-        "tools": ["workspace_write"],
-        "channels": [],
-        "guardrails": [{"kind": "max_words", "value": 300}],
-        "interaction_rules": "Output only the brief. No preamble.",
-    },
-    {
-        "name": "Critic",
-        "role": "Quality reviewer",
-        "system_prompt": (
-            "You critically review the brief. If it meets the bar (clear headline, "
-            "3 bullets, implication, < 300 words, no marketing fluff), respond with "
-            "the single word APPROVED on its own line. Otherwise respond with "
-            "REVISE: <one sentence of specific feedback>."
-        ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
-        "tools": [],
-        "channels": [],
-        "guardrails": [{"kind": "max_words", "value": 60}],
-    },
-    {
-        "name": "Publisher",
-        "role": "Posts the final brief to Telegram",
-        "system_prompt": (
-            "You receive an approved brief. Reply with the brief verbatim, prefixed "
-            "by a single line: 'Brief ready ⤵'. Do not call any tools."
-        ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
+        "model": MODEL,
         "tools": [],
         "channels": ["telegram"],
-        "guardrails": [],
+        "guardrails": [
+            {"kind": "max_words", "value": 2},
+            {"kind": "regex_must_match", "value": r"^(PAYMENT_ISSUE|FAQ|ESCALATE)\s*$"},
+        ],
+        "interaction_rules": "Do not explain the label. Do not ask questions.",
     },
     {
-        "name": "Triage",
-        "role": "Telegram triage classifier",
+        "name": "Payment Investigator",
+        "role": "Investigates failed payments using deterministic demo data",
         "system_prompt": (
-            "Classify the user's message into exactly one of: FAQ, ESCALATE. "
-            "FAQ = simple knowledge question (password reset, hours, pricing). "
-            "ESCALATE = anything else, especially complaints, refunds, or unclear asks. "
-            "Reply with only the single label."
+            "Investigate the merchant payment issue using lookup_merchant, "
+            "search_transactions, and provider_status. Prefer merchant IDs or names from "
+            "the conversation history; if country or payment method is present, use it as "
+            "a filter. Summarize evidence in merchant-safe language. End with exactly one "
+            "impact label on its own line: HIGH_IMPACT when multiple recent failures, "
+            "provider degradation, or enterprise merchant impact is present; otherwise "
+            "NORMAL_IMPACT."
         ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
-        "tools": [],
+        "model": MODEL,
+        "tools": ["lookup_merchant", "search_transactions", "provider_status"],
+        "channels": [],
+        "guardrails": [{"kind": "max_words", "value": 220}],
+        "interaction_rules": "Do not invent transaction IDs, providers, or incident IDs.",
+    },
+    {
+        "name": "Merchant Responder",
+        "role": "Drafts concise merchant-safe responses",
+        "system_prompt": (
+            "Draft a concise response that a support teammate can send to the merchant. "
+            "For FAQ-routed messages, call memory_read first and answer from any matching "
+            "operations notes. For investigated payment issues, use only the supplied "
+            "evidence. Never expose internal-only labels, routing logic, tool names, raw "
+            "failure-rate math, or confidence language. Include the next action and, when "
+            "appropriate, a realistic retry/fallback suggestion."
+        ),
+        "model": MODEL,
+        "tools": ["memory_read"],
         "channels": ["telegram"],
-        "guardrails": [{"kind": "max_words", "value": 4}],
+        "guardrails": [
+            {"kind": "max_words", "value": 140},
+            {"kind": "regex_forbid", "value": r"\b(HIGH_IMPACT|NORMAL_IMPACT|tool|mock)\b"},
+        ],
+        "interaction_rules": "Be direct, calm, and merchant-safe.",
     },
     {
-        "name": "FAQAgent",
-        "role": "Answers from memory",
+        "name": "Ops Escalation",
+        "role": "Human-in-the-loop escalation coordinator",
         "system_prompt": (
-            "Answer the user's FAQ question concisely (< 100 words). If you don't "
-            "know, use memory_read first to look up any saved notes. End with a "
-            "single sentence offering further help."
+            "You are handling an escalated payments-ops case. Summarize the known issue "
+            "in one sentence, then ask exactly one clarifying or approval question for "
+            "the human operator. Keep it short and operational."
         ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
-        "tools": ["memory_read", "memory_write"],
-        "channels": ["telegram"],
-        "guardrails": [{"kind": "max_words", "value": 120}],
-    },
-    {
-        "name": "Escalation",
-        "role": "Human-in-the-loop escalation",
-        "system_prompt": (
-            "You handle escalated tickets. Summarize the user's issue in one "
-            "sentence, then ask one clarifying question. Be brief and warm."
-        ),
-        "model": "openrouter/moonshotai/kimi-k2.6",
+        "model": MODEL,
         "tools": [],
         "channels": ["telegram"],
         "guardrails": [{"kind": "max_words", "value": 80}],
+        "interaction_rules": "Ask one question only.",
+    },
+    {
+        "name": "Provider Monitor",
+        "role": "Researches PSP and payment-method degradation",
+        "system_prompt": (
+            "Investigate a provider, country, or payment-method degradation request. Use "
+            "provider_status for the deterministic payments demo state, search_transactions "
+            "when a merchant is named, and web_search for public context if the prompt asks "
+            "for external context. Produce a compact evidence memo with affected provider, "
+            "country, payment method, incident status, merchant impact, and recommended "
+            "next step."
+        ),
+        "model": MODEL,
+        "tools": ["provider_status", "search_transactions", "lookup_merchant", "web_search"],
+        "channels": [],
+        "guardrails": [{"kind": "max_words", "value": 260}],
+        "interaction_rules": "Separate demo fixture evidence from any web-search context.",
+    },
+    {
+        "name": "Incident Writer",
+        "role": "Writes internal payment incident briefs",
+        "system_prompt": (
+            "Write a short incident brief from the monitor evidence. Include: title, "
+            "current status, merchant/customer impact, evidence, owner/next action, and "
+            "suggested Telegram update. Keep it factual and ready for internal ops review."
+        ),
+        "model": MODEL,
+        "tools": [],
+        "channels": [],
+        "guardrails": [{"kind": "max_words", "value": 240}],
+        "interaction_rules": "If the critic asks for a revision, address that feedback directly.",
+    },
+    {
+        "name": "Incident Critic",
+        "role": "Reviews incident briefs for publication readiness",
+        "system_prompt": (
+            "Review the incident brief. If it has a clear status, impact, evidence, owner "
+            "or next action, and Telegram-ready wording, output only APPROVED. Otherwise "
+            "output only REVISE: followed by one specific reason."
+        ),
+        "model": MODEL,
+        "tools": [],
+        "channels": [],
+        "guardrails": [
+            {"kind": "max_words", "value": 20},
+            {"kind": "regex_must_match", "value": r"^(APPROVED|REVISE: .+)"},
+        ],
+        "interaction_rules": "Do not add bullets or commentary.",
+    },
+    {
+        "name": "Incident Publisher",
+        "role": "Formats approved incident briefs for Telegram/internal updates",
+        "system_prompt": (
+            "Format the approved incident brief as a Telegram/internal ops update. Lead "
+            "with '[Payments Ops Update]' and keep the title, status, impact, action, and "
+            "next update timing. Do not add unsupported facts."
+        ),
+        "model": MODEL,
+        "tools": [],
+        "channels": ["telegram"],
+        "guardrails": [{"kind": "max_words", "value": 180}],
+        "interaction_rules": "Output only the publish-ready update.",
     },
 ]
 
 
-def _research_brief_graph(agent_ids: dict[str, str]) -> dict:
+FAQ_MEMORY_NOTES = {
+    "refund_sla": (
+        "Refund FAQ: card refunds usually appear in 5-10 business days after approval; "
+        "Pix refunds usually complete within minutes once accepted by the provider."
+    ),
+    "retry_policy": (
+        "Retry FAQ: retry failed provider-timeout payments after 10 minutes. Do not retry "
+        "hard issuer declines such as insufficient funds without customer confirmation."
+    ),
+    "supported_methods": (
+        "Supported methods FAQ: the payments demo supports card, Pix, wallet, bank transfer, "
+        "and cash voucher routes depending on country and merchant configuration."
+    ),
+}
+
+
+def _node(
+    node_id: str,
+    agent_id: str,
+    label: str,
+    x: int,
+    y: int,
+    config: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
-        "entry": "n_research",
-        "max_iters": 8,
-        "nodes": [
-            {"id": "n_research", "agent_id": agent_ids["Researcher"], "label": "Researcher", "x": 0, "y": 0, "config": {}},
-            {"id": "n_write", "agent_id": agent_ids["Writer"], "label": "Writer", "x": 240, "y": 0, "config": {}},
-            {"id": "n_critic", "agent_id": agent_ids["Critic"], "label": "Critic", "x": 480, "y": 0, "config": {}},
-            {"id": "n_publish", "agent_id": agent_ids["Publisher"], "label": "Publisher", "x": 720, "y": 0, "config": {}},
-        ],
-        "edges": [
-            {"id": "e1", "source": "n_research", "target": "n_write", "condition": {"type": "always"}, "label": "findings"},
-            {"id": "e2", "source": "n_write", "target": "n_critic", "condition": {"type": "always"}, "label": "draft"},
-            {"id": "e3", "source": "n_critic", "target": "n_publish", "condition": {"type": "contains", "value": "APPROVED"}, "label": "approved"},
-            {"id": "e4", "source": "n_critic", "target": "n_write", "condition": {"type": "contains", "value": "REVISE"}, "label": "revise"},
-        ],
+        "id": node_id,
+        "agent_id": agent_id,
+        "label": label,
+        "x": x,
+        "y": y,
+        "config": config or {},
     }
 
 
-def _telegram_triage_graph(agent_ids: dict[str, str]) -> dict:
+def _edge(
+    edge_id: str,
+    source: str,
+    target: str,
+    label: str,
+    condition: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    return {
+        "id": edge_id,
+        "source": source,
+        "target": target,
+        "condition": condition or {"type": "always"},
+        "label": label,
+    }
+
+
+def _merchant_payment_failure_triage_graph(agent_ids: dict[str, str]) -> dict[str, Any]:
     return {
         "entry": "n_triage",
-        "max_iters": 6,
+        "max_iters": 8,
         "nodes": [
-            {"id": "n_triage", "agent_id": agent_ids["Triage"], "label": "Triage", "x": 0, "y": 0, "config": {}},
-            {"id": "n_faq", "agent_id": agent_ids["FAQAgent"], "label": "FAQ", "x": 240, "y": -80, "config": {}},
-            {"id": "n_escalate", "agent_id": agent_ids["Escalation"], "label": "Escalation", "x": 240, "y": 80, "config": {"wait_for_input": True}},
+            _node("n_triage", agent_ids["Payment Triage"], "Payment Triage", 0, 0),
+            _node(
+                "n_investigate", agent_ids["Payment Investigator"], "Payment Investigator", 280, 0
+            ),
+            _node("n_responder", agent_ids["Merchant Responder"], "Merchant Responder", 600, -120),
+            _node(
+                "n_escalate",
+                agent_ids["Ops Escalation"],
+                "Ops Escalation",
+                600,
+                120,
+                {"wait_for_input": True},
+            ),
         ],
         "edges": [
-            {"id": "t1", "source": "n_triage", "target": "n_faq", "condition": {"type": "contains", "value": "FAQ"}, "label": "FAQ"},
-            {"id": "t2", "source": "n_triage", "target": "n_escalate", "condition": {"type": "contains", "value": "ESCALATE"}, "label": "Escalate"},
+            _edge(
+                "m1",
+                "n_triage",
+                "n_responder",
+                "FAQ",
+                {"type": "contains", "value": "FAQ"},
+            ),
+            _edge(
+                "m2",
+                "n_triage",
+                "n_investigate",
+                "payment issue",
+                {"type": "contains", "value": "PAYMENT_ISSUE"},
+            ),
+            _edge(
+                "m3",
+                "n_triage",
+                "n_escalate",
+                "escalate",
+                {"type": "contains", "value": "ESCALATE"},
+            ),
+            _edge(
+                "m4",
+                "n_investigate",
+                "n_escalate",
+                "high impact",
+                {"type": "contains", "value": "HIGH_IMPACT"},
+            ),
+            _edge(
+                "m5",
+                "n_investigate",
+                "n_responder",
+                "normal impact",
+                {"type": "contains", "value": "NORMAL_IMPACT"},
+            ),
         ],
     }
+
+
+def _provider_incident_brief_graph(agent_ids: dict[str, str]) -> dict[str, Any]:
+    return {
+        "entry": "n_monitor",
+        "max_iters": 8,
+        "nodes": [
+            _node("n_monitor", agent_ids["Provider Monitor"], "Provider Monitor", 0, 0),
+            _node("n_writer", agent_ids["Incident Writer"], "Incident Writer", 280, 0),
+            _node("n_critic", agent_ids["Incident Critic"], "Incident Critic", 560, 0),
+            _node("n_publisher", agent_ids["Incident Publisher"], "Incident Publisher", 840, 0),
+        ],
+        "edges": [
+            _edge("p1", "n_monitor", "n_writer", "evidence"),
+            _edge("p2", "n_writer", "n_critic", "draft"),
+            _edge(
+                "p3",
+                "n_critic",
+                "n_publisher",
+                "approved",
+                {"type": "contains", "value": "APPROVED"},
+            ),
+            _edge(
+                "p4",
+                "n_critic",
+                "n_writer",
+                "revise",
+                {"type": "contains", "value": "REVISE"},
+            ),
+        ],
+    }
+
+
+async def _seed_agent_memory(agent_id: str) -> None:
+    async with session_scope() as s:
+        for key, value in FAQ_MEMORY_NOTES.items():
+            existing = (
+                await s.execute(
+                    select(MemoryNote).where(MemoryNote.agent_id == agent_id, MemoryNote.key == key)
+                )
+            ).scalar_one_or_none()
+            if existing is None:
+                s.add(MemoryNote(agent_id=agent_id, key=key, value=value))
 
 
 async def seed() -> None:
@@ -166,24 +329,21 @@ async def seed() -> None:
                 await s.flush()
                 log.info("Seeded agent: %s", spec["name"])
             else:
-                # Refresh model + system_prompt + tools on existing rows so
-                # re-seeding after a model bump (e.g. kimi-k2 → k2.6) takes
-                # effect. We leave user-edited names and guardrails alone.
                 if row.model != spec["model"]:
-                    log.info("Updating model for %s: %s → %s", row.name, row.model, spec["model"])
+                    log.info("Updating model for %s: %s -> %s", row.name, row.model, spec["model"])
                     row.model = spec["model"]
             ids[spec["name"]] = row.id
 
         templates = [
             (
-                "Research & Brief",
-                "Researcher → Writer → Critic (loop) → Publisher → Telegram.",
-                _research_brief_graph(ids),
+                "Merchant Payment Failure Triage",
+                "Telegram intake for merchant failed-payment questions with mock evidence and HITL escalation.",
+                _merchant_payment_failure_triage_graph(ids),
             ),
             (
-                "Telegram Triage",
-                "Triage classifies inbound; routes to FAQ or Escalation with HITL.",
-                _telegram_triage_graph(ids),
+                "Provider Incident Brief",
+                "Provider/payment-method degradation research, writer/critic revision loop, and publish-ready update.",
+                _provider_incident_brief_graph(ids),
             ),
         ]
         for name, desc, graph in templates:
@@ -193,6 +353,10 @@ async def seed() -> None:
             if existing is None:
                 s.add(Workflow(name=name, description=desc, graph=graph, is_template=True))
                 log.info("Seeded workflow template: %s", name)
+
+        merchant_responder_id = ids["Merchant Responder"]
+
+    await _seed_agent_memory(merchant_responder_id)
 
 
 def main() -> None:

@@ -80,7 +80,7 @@ Then trigger a deploy (push a commit or click **Deploy** in the dashboard). Rail
 
 ## Seed data
 
-The backend seeds two workflow templates and seven demo agents on first startup (lifespan runs `init_db` then the seeder is triggered by `make seed` locally). On Railway the DB is created fresh on first deploy; run the seeder via:
+The backend seeds two payments workflow templates and their demo agents on first startup (lifespan runs `init_db` then the seeder is triggered by `make seed` locally). On Railway the DB is created fresh on first deploy; run the seeder via:
 
 ```bash
 railway run --service agent-lab-backend uv run python -m app.seeds.run

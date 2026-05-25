@@ -52,23 +52,23 @@ make dev
 ### Manual workflow run
 
 1. Visit http://localhost:3000/workflows.
-2. Click **Research & Brief** (seeded template).
-3. In the top-right input, type a topic (e.g. *"Pydantic AI multi-agent patterns"*) and hit **Run**.
+2. Click **Provider Incident Brief** (seeded template).
+3. In the top-right input, type a provider incident prompt (e.g. *"Investigate PixHub BR Pix degradation for Globo Bistro and prepare a payments ops update."*) and hit **Run**.
 4. You'll be redirected to `/runs/<id>`, where:
    - The timeline streams `agent_start` / `agent_finish` / `agent_message` events live.
    - The right panel tracks tokens + cost as each agent finishes.
-   - If you set a Telegram bot token *and* a binding for your chat, the Publisher agent will message you.
+   - The final output is formatted as a Telegram/internal payments ops update.
 
 ### Telegram-triggered run
 
-1. In Telegram, message your bot (any text).
+1. In Telegram, message your bot with a merchant support issue, e.g. `Globo Bistro is seeing failed Pix payments in Brazil. What should we tell them?`
 2. The poller logs `Telegram inbound from <chat_id>` and creates a `ChannelBinding`.
-3. By default, the binding points at the first non-template workflow. Re-bind from `/chat` or by editing the binding row.
-4. Subsequent messages route into the active run (or start a new one).
+3. By default, the binding points at the first non-template workflow. Re-bind it to **Merchant Payment Failure Triage** from `/chat` or by editing the binding row.
+4. Subsequent messages route into the active run. If the workflow reaches `Ops Escalation`, it pauses at a `wait_for_input` node until your next Telegram reply signals the Temporal workflow.
 
 ## Useful commands
 
-- `make test` — run the pytest suite (40 tests; uses Temporal time-skipping env, no real LLM calls).
+- `make test` — start local Postgres if needed, ensure `agent-lab_test` exists, then run the pytest suite (uses Temporal time-skipping env, no real LLM calls).
 - `make seed` — re-run the idempotent seeder.
 - `make kill` — kill local services (Temporal, uvicorn, Next.js).
 - `make clean` — kill + remove local Temporal data, logs, workspace dirs.
@@ -79,4 +79,5 @@ make dev
 - **"Failed to connect to localhost:7233"** — Temporal dev server isn't running. Check `.logs/temporal.log` or `temporal server start-dev` manually.
 - **Settings show key as "missing" after pasting** — the form writes to `.env` and refreshes the cache, but the Telegram poller specifically needs a restart to start polling.
 - **"sandboxed=False" warnings from Temporal** — intentional, our workflow imports SQLAlchemy/Pydantic-AI that don't play nicely with Temporal's import sandbox. The workflow code is still deterministic (no I/O at the workflow level, only inside Activities).
-- **No web search results** — DuckDuckGo Instant Answer is best-effort. The tool falls back to the lite HTML scrape and finally returns a `search_error` row rather than failing the agent.
+- **No web search results** — DuckDuckGo Instant Answer is best-effort. The payments mock tools are deterministic and still work without web results.
+- **Old generic templates still visible** — `make seed` is idempotent and does not delete existing workflow rows. Remove `Research & Brief` / `Telegram Triage` manually or start with a fresh database if you want only the payments templates.

@@ -73,6 +73,7 @@ def get_model(model_string: str) -> OpenAIChatModel:
 # Tool names → binding factories. Each factory takes AgentDeps-aware context
 # and registers the right callable shape on the agent.
 
+
 def _build_instructions(row: AgentModel) -> str:
     pieces: list[str] = []
     if row.role:
@@ -125,9 +126,7 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
     if "workspace_read" in allow:
 
         @agent.tool
-        async def workspace_read(
-            ctx: RunContext[AgentDeps], path: str
-        ) -> dict[str, Any]:
+        async def workspace_read(ctx: RunContext[AgentDeps], path: str) -> dict[str, Any]:
             """Read a file from the run's workspace."""
             return await tool_impls.workspace_read(ctx.deps.run_id, path)
 
@@ -143,18 +142,14 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
     if "memory_read" in allow:
 
         @agent.tool
-        async def memory_read(
-            ctx: RunContext[AgentDeps], key: str | None = None
-        ) -> dict[str, Any]:
+        async def memory_read(ctx: RunContext[AgentDeps], key: str | None = None) -> dict[str, Any]:
             """Read your long-term notes. Omit `key` to list all."""
             return await tool_impls.memory_read(ctx.deps.agent_id, key)
 
     if "memory_write" in allow:
 
         @agent.tool
-        async def memory_write(
-            ctx: RunContext[AgentDeps], key: str, value: str
-        ) -> dict[str, Any]:
+        async def memory_write(ctx: RunContext[AgentDeps], key: str, value: str) -> dict[str, Any]:
             """Save a long-term note."""
             return await tool_impls.memory_write(ctx.deps.agent_id, key, value)
 
@@ -171,6 +166,51 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
             """
             target_id = await tool_impls.lookup_agent_by_name(agent_name)
             return {"ok": target_id is not None, "target_agent_id": target_id, "message": message}
+
+    if "lookup_merchant" in allow:
+
+        @agent.tool
+        async def lookup_merchant(
+            ctx: RunContext[AgentDeps], merchant_id_or_name: str
+        ) -> dict[str, Any]:
+            """Look up a mock merchant by id or name."""
+            return await tool_impls.lookup_merchant(merchant_id_or_name)
+
+    if "search_transactions" in allow:
+
+        @agent.tool
+        async def search_transactions(
+            ctx: RunContext[AgentDeps],
+            merchant_id: str,
+            country: str | None = None,
+            payment_method: str | None = None,
+            status: str | None = None,
+            limit: int = 10,
+        ) -> dict[str, Any]:
+            """Search deterministic mock transactions for a merchant."""
+            return await tool_impls.search_transactions(
+                merchant_id,
+                country=country,
+                payment_method=payment_method,
+                status=status,
+                limit=limit,
+            )
+
+    if "provider_status" in allow:
+
+        @agent.tool
+        async def provider_status(
+            ctx: RunContext[AgentDeps],
+            provider: str | None = None,
+            country: str | None = None,
+            payment_method: str | None = None,
+        ) -> dict[str, Any]:
+            """Check deterministic mock PSP/payment-method health."""
+            return await tool_impls.provider_status(
+                provider=provider,
+                country=country,
+                payment_method=payment_method,
+            )
 
     rules = list(row.guardrails or [])
     if rules:

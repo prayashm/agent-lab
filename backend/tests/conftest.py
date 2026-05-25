@@ -15,6 +15,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+from sqlalchemy.pool import NullPool
 
 # Force test config before importing the app
 os.environ.setdefault("DATABASE_URL", "postgresql+asyncpg://localhost/agent-lab_test")
@@ -29,7 +30,7 @@ from app.db.models import Base  # noqa: E402
 @pytest_asyncio.fixture(scope="session")
 async def test_engine():
     url = os.environ["DATABASE_URL"]
-    engine = create_async_engine(url, echo=False, future=True)
+    engine = create_async_engine(url, echo=False, future=True, poolclass=NullPool)
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield engine
@@ -48,7 +49,17 @@ async def patch_session(monkeypatch, test_engine, session_factory):
     """Point the app's session machinery at the test engine."""
     monkeypatch.setattr(session_module, "engine", test_engine)
     monkeypatch.setattr(session_module, "SessionLocal", session_factory)
-    yield
+
+    async def clear_tables() -> None:
+        async with test_engine.begin() as conn:
+            for table in reversed(Base.metadata.sorted_tables):
+                await conn.execute(table.delete())
+
+    await clear_tables()
+    try:
+        yield
+    finally:
+        await clear_tables()
 
 
 @pytest_asyncio.fixture

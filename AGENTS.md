@@ -11,7 +11,7 @@ make dev
 # Start local Postgres for app/test DBs
 docker compose up -d postgres
 
-# Run backend tests (40 tests, ~4s, no real LLM calls)
+# Run backend tests (starts local Postgres + ensures test DB, no real LLM calls)
 make test
 
 # Run a single test file
@@ -47,7 +47,7 @@ backend/app/
   runtime/          Pure logic: agent_factory, tools, guardrails, conditions, cost
   temporal_app/     OrchestratorWorkflow, activities, in-process EventBus, worker
   channels/         Telegram long-polling poller
-  seeds/            Idempotent seed for 7 demo agents + 2 workflow templates
+  seeds/            Idempotent seed for payments-demo agents + 2 workflow templates
   config.py         Pydantic-settings Settings class (reads .env)
   main.py           FastAPI factory + lifespan
 web/app/

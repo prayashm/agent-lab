@@ -50,7 +50,9 @@ async def test_persist_message_writes_and_publishes():
     assert captured[0]["payload"]["content"] == "hello world"
 
     async with session_scope() as s:
-        rows = (await s.execute(select(Message).where(Message.run_id == "test-run"))).scalars().all()
+        rows = (
+            (await s.execute(select(Message).where(Message.run_id == "test-run"))).scalars().all()
+        )
         assert len(rows) == 1
         assert rows[0].content == "hello world"
 
@@ -63,14 +65,14 @@ async def test_telegram_inbound_starts_new_run():
     # Create a workflow that the poller will bind to.
     async with session_scope() as s:
         wid = str(uuid.uuid4())
-        s.add(Workflow(id=wid, name=f"wf-{wid[:6]}", graph={"entry": "n", "nodes": [], "edges": []}))
+        s.add(
+            Workflow(id=wid, name=f"wf-{wid[:6]}", graph={"entry": "n", "nodes": [], "edges": []})
+        )
 
     mock_client = AsyncMock()
     mock_client.start_workflow = AsyncMock()
 
-    with patch(
-        "app.channels.telegram_poller.get_temporal_client", return_value=mock_client
-    ):
+    with patch("app.channels.telegram_poller.get_temporal_client", return_value=mock_client):
         await telegram_poller._handle_update(
             {
                 "update_id": 1,
@@ -80,13 +82,13 @@ async def test_telegram_inbound_starts_new_run():
 
     async with session_scope() as s:
         bindings = (
-            await s.execute(select(ChannelBinding).where(ChannelBinding.chat_id == "999"))
-        ).scalars().all()
+            (await s.execute(select(ChannelBinding).where(ChannelBinding.chat_id == "999")))
+            .scalars()
+            .all()
+        )
         assert len(bindings) == 1
         assert bindings[0].active_run_id is not None
-        msgs = (
-            await s.execute(select(Message).where(Message.chat_id == "999"))
-        ).scalars().all()
+        msgs = (await s.execute(select(Message).where(Message.chat_id == "999"))).scalars().all()
         assert any(m.content == "hello bot" and m.direction == "inbound" for m in msgs)
 
     mock_client.start_workflow.assert_called_once()
@@ -105,20 +107,16 @@ async def test_telegram_inbound_signals_active_run():
         wid = str(uuid.uuid4())
         rid = str(uuid.uuid4())
         s.add(Workflow(id=wid, name=f"wf-{wid[:6]}", graph={"nodes": [], "edges": []}))
+        await s.flush()
         s.add(Run(id=rid, workflow_id=wid, status="running", input={}))
-        s.add(
-            ChannelBinding(
-                channel="telegram", chat_id="888", workflow_id=wid, active_run_id=rid
-            )
-        )
+        await s.flush()
+        s.add(ChannelBinding(channel="telegram", chat_id="888", workflow_id=wid, active_run_id=rid))
 
     mock_client = AsyncMock()
     mock_handle = AsyncMock()
     mock_client.get_workflow_handle = lambda **_: mock_handle
 
-    with patch(
-        "app.channels.telegram_poller.get_temporal_client", return_value=mock_client
-    ):
+    with patch("app.channels.telegram_poller.get_temporal_client", return_value=mock_client):
         await telegram_poller._handle_update(
             {"update_id": 2, "message": {"chat": {"id": 888}, "text": "follow-up"}}
         )
@@ -152,6 +150,7 @@ async def test_message_history_endpoint(client):
     async with session_scope() as s:
         run_id = str(uuid.uuid4())
         s.add(Run(id=run_id, workflow_id=wf["id"], status="completed", input={}))
+        await s.flush()
         s.add(
             Message(
                 run_id=run_id,

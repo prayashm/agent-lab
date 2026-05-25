@@ -1,4 +1,4 @@
-.PHONY: dev install backend frontend temporal worker seed test fmt clean kill upgrade-deps
+.PHONY: dev install backend frontend temporal worker seed test test-db fmt clean kill upgrade-deps
 
 # Rolling 14-day cutoff for supply chain safety (cross-platform via Python)
 CUTOFF_14D := $(shell python3 -c "from datetime import datetime,timezone,timedelta; print((datetime.now(timezone.utc)-timedelta(days=14)).strftime('%Y-%m-%dT%H:%M:%SZ'))")
@@ -35,7 +35,12 @@ _frontend:
 seed:
 	@cd backend && uv run python -m app.seeds.run
 
-test:
+test-db:
+	@echo "==> Ensuring local Postgres test database"
+	@docker compose up -d postgres
+	@docker compose exec -T postgres sh -lc 'createdb -U "$$POSTGRES_USER" agent-lab_test 2>/dev/null || true'
+
+test: test-db
 	@cd backend && uv run pytest -v
 
 fmt:

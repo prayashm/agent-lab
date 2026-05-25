@@ -4,8 +4,10 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from sqlalchemy import delete
+
 from app.api.schemas import WorkflowCreate, WorkflowRead, WorkflowUpdate
-from app.db.models import Workflow
+from app.db.models import ChannelBinding, Event, Message, Run, TokenUsage, Workflow
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api/workflows", tags=["workflows"])
@@ -62,5 +64,14 @@ async def delete_workflow(workflow_id: str, session: AsyncSession = Depends(get_
     row = (await session.execute(select(Workflow).where(Workflow.id == workflow_id))).scalar_one_or_none()
     if row is None:
         raise HTTPException(404, "workflow not found")
+    run_ids = (
+        await session.execute(select(Run.id).where(Run.workflow_id == workflow_id))
+    ).scalars().all()
+    if run_ids:
+        await session.execute(delete(Event).where(Event.run_id.in_(run_ids)))
+        await session.execute(delete(TokenUsage).where(TokenUsage.run_id.in_(run_ids)))
+        await session.execute(delete(Message).where(Message.run_id.in_(run_ids)))
+        await session.execute(delete(Run).where(Run.id.in_(run_ids)))
+    await session.execute(delete(ChannelBinding).where(ChannelBinding.workflow_id == workflow_id))
     await session.delete(row)
     await session.commit()

@@ -1,0 +1,57 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "f6bb82097a65",
+  "session_id": "019e5bcc-a203-7dc2-86b9-91cf2c95f347",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-25T12:38:13.923587Z",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    "AGENTS.md",
+    "README.md",
+    "backend/app/runtime/payments_mock.py",
+    "backend/app/runtime/tools.py",
+    "backend/app/seeds/run.py",
+    "backend/tests/test_seeds.py",
+    "docs/ARCHITECTURE.md",
+    "docs/DEPLOY.md",
+    "docs/SETUP.md",
+    "docs/WORKFLOWS.md"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "85d8456d875e",
+  "checkpoint_transcript_start": 647,
+  "transcript_lines_at_start": 647,
+  "token_usage": {
+    "input_tokens": 180756,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 1162880,
+    "output_tokens": 2129,
+    "api_call_count": 7
+  },
+  "session_metrics": {
+    "turn_count": 2
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-25T12:38:13.893821Z",
+    "agent_lines": 19,
+    "agent_removed": 19,
+    "human_added": 0,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 19,
+    "total_lines_changed": 38,
+    "agent_percentage": 100,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 1,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}

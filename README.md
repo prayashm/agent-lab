@@ -12,7 +12,7 @@ Built with **Pydantic AI + LiteLLM + Temporal + FastAPI + Next.js**.
 make dev
 ```
 
-Then open **http://localhost:3000** and drop your OpenRouter API key + Telegram bot token in **Settings**. See [`docs/SETUP.md`](docs/SETUP.md) for the longer walkthrough.
+Then open **http://localhost:3000** and drop your OpenRouter API key + Telegram bot token in **Settings**. See [`docs/SETUP.md`](docs/SETUP.md) for the longer walkthrough and [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md) for the payments ops demos.
 
 ## What's inside
 
@@ -24,15 +24,15 @@ backend/        FastAPI + Temporal worker + Pydantic AI runtime + Telegram polle
     runtime/    Pydantic AI agent factory, tool impls, guardrails, conditions, cost
     temporal_app/  OrchestratorWorkflow + activities + in-process event bus
     channels/   Telegram poller (long-polling, no tunnel needed)
-    seeds/      Two pre-built workflow templates + their agents
-  tests/        40 tests across all critical paths
+    seeds/      Two payments workflow templates + their agents
+  tests/        pytest suite across all critical paths
 web/            Next.js 15 + React Flow + shadcn/ui + Tailwind
   app/agents/     CRUD + modal form for every config dimension
   app/workflows/  visual builder
   app/runs/       live monitor (event timeline + token/cost + messages)
   app/chat/       Telegram mirror
   app/settings/   BYOK form
-docs/           ARCHITECTURE.md  ·  SETUP.md  ·  EXTENDING.md
+docs/           ARCHITECTURE.md  ·  SETUP.md  ·  WORKFLOWS.md  ·  EXTENDING.md
 Makefile        make dev | test | seed | kill | clean | fmt
 .env.example    OPENROUTER_API_KEY, TELEGRAM_BOT_TOKEN, DEFAULT_MODEL, …
 ```
@@ -73,10 +73,12 @@ We chose **Pydantic AI + LiteLLM + Temporal** for three reasons:
 
 ## Pre-built workflow templates
 
-Two ship out of the box (both seeded automatically):
+Two payments-ops templates ship out of the box (both seeded automatically):
 
-1. **Research & Brief** — `Researcher` (web_search) → `Writer` (writes a 150–250-word brief, persisted to workspace) → `Critic` (returns APPROVED or REVISE; revise loops back to Writer; approve falls through to Publisher) → `Publisher` posts to Telegram. Demonstrates: tool use, conditional edges, feedback loop with iteration cap.
-2. **Telegram Triage** — `Triage` classifies inbound Telegram text into FAQ vs ESCALATE → `FAQAgent` (reads/writes memory notes) or `Escalation` (the latter has `wait_for_input=true` so it blocks until the human replies). Demonstrates: external channel I/O, async wait via Temporal signal, handoff, per-agent long-term memory.
+1. **Merchant Payment Failure Triage** — `Payment Triage` classifies inbound merchant/support messages into `PAYMENT_ISSUE`, `FAQ`, or `ESCALATE`. Payment issues go to `Payment Investigator` with deterministic merchant/transaction/provider tools, then either `Merchant Responder` or `Ops Escalation` with `wait_for_input=true`. Demonstrates: Telegram intake, mock payments evidence, memory-backed FAQ handling, conditional routing, and Temporal signal-based human review.
+2. **Provider Incident Brief** — `Provider Monitor` researches PSP/payment-method degradation using mock provider status, mock transaction search, and optional web search. `Incident Writer` drafts the brief, `Incident Critic` either approves or loops back with `REVISE`, and `Incident Publisher` formats the final Telegram/internal update. Demonstrates: multi-agent investigation, writer/critic loop, and publish-ready incident comms.
+
+Full diagrams, mock data assumptions, sample run inputs, and expected outputs are in [`docs/WORKFLOWS.md`](docs/WORKFLOWS.md).
 
 ## Tests
 
@@ -84,7 +86,7 @@ Two ship out of the box (both seeded automatically):
 make test
 ```
 
-**40 tests, ~4 seconds, no real LLM calls.** Highlights:
+`make test` starts local Postgres if needed and ensures the separate `agent-lab_test` database exists, so tests do not run against the app database. No real LLM calls. Highlights:
 
 - **Workflow execution** uses `temporalio.testing.WorkflowEnvironment` (time-skipping) with stubbed `run_agent_step` — exercises linear flows, conditional branches, feedback loops that exit on iter cap, inbound signals unblocking a `wait_for_input` node, and cancellation.
 - **Guardrails** drive the Pydantic AI `TestModel` to first violate then comply, proving the `@output_validator` retry path works end-to-end.

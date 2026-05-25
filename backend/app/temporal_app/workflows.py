@@ -55,7 +55,6 @@ class OrchestratorWorkflow:
         run_id: str = payload["run_id"]
         workflow_id: str = payload["workflow_id"]
         initial_input: str = payload.get("input", "")
-        inbound_chat_id: str | None = payload.get("chat_id")
 
         await workflow.execute_activity(
             "update_run_status",
@@ -87,7 +86,7 @@ class OrchestratorWorkflow:
         last_output: str = initial_input
         last_outputs_by_node: dict[str, str] = {}
         history: list[dict[str, str]] = []
-        if inbound_chat_id is not None:
+        if initial_input:
             history.append({"from": "human", "content": initial_input})
 
         current_id: str | None = entry
@@ -141,10 +140,14 @@ class OrchestratorWorkflow:
             # Inter-agent message marker for the UI — even though we drive
             # synchronously, this records the agent-to-agent envelope.
             outgoing = [
-                e for e in edges
+                e
+                for e in edges
                 if e["source"] == current_id
                 and evaluate_condition(
-                    e.get("condition"), output=last_output, iter_counts=iter_counts, source_node=current_id
+                    e.get("condition"),
+                    output=last_output,
+                    iter_counts=iter_counts,
+                    source_node=current_id,
                 )
             ]
 

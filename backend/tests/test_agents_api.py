@@ -74,7 +74,9 @@ async def test_agent_factory_builds_pydantic_ai_agent(client, sample_agent_paylo
     from app.runtime.agent_factory import build_agent
 
     async with session_scope() as s:
-        row = (await s.execute(select(AgentModel).where(AgentModel.id == created["id"]))).scalar_one()
+        row = (
+            await s.execute(select(AgentModel).where(AgentModel.id == created["id"]))
+        ).scalar_one()
 
     pyd_agent = build_agent(row)
     # Pydantic AI exposes registered tools via the agent's toolsets
@@ -86,3 +88,42 @@ async def test_agent_factory_builds_pydantic_ai_agent(client, sample_agent_paylo
             registered |= set(ts.tools.keys())
     expected = set(sample_agent_payload["tools"])
     assert expected.issubset(registered), f"Missing tools: {expected - registered}"
+
+
+async def test_payment_tools_are_accepted_and_registered(client, sample_agent_payload):
+    payload = {
+        **sample_agent_payload,
+        "name": "PaymentsToolAgent",
+        "tools": ["lookup_merchant", "search_transactions", "provider_status"],
+    }
+    created_response = await client.post("/api/agents", json=payload)
+    assert created_response.status_code == 201, created_response.text
+    created = created_response.json()
+    assert created["tools"] == payload["tools"]
+
+    from sqlalchemy import select
+
+    from app.db.models import Agent as AgentModel
+    from app.db.session import session_scope
+    from app.runtime.agent_factory import build_agent
+
+    async with session_scope() as s:
+        row = (
+            await s.execute(select(AgentModel).where(AgentModel.id == created["id"]))
+        ).scalar_one()
+
+    pyd_agent = build_agent(row)
+    from pydantic_ai.toolsets.function import FunctionToolset
+
+    registered: set[str] = set()
+    for ts in getattr(pyd_agent, "toolsets", []) or []:
+        if isinstance(ts, FunctionToolset):
+            registered |= set(ts.tools.keys())
+    assert set(payload["tools"]).issubset(registered)
+
+
+async def test_settings_exposes_payment_tools(client):
+    body = (await client.get("/api/settings")).json()
+    assert {"lookup_merchant", "search_transactions", "provider_status"}.issubset(
+        set(body["available_tools"])
+    )

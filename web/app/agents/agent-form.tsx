@@ -12,6 +12,9 @@ const ALL_TOOLS = [
   "memory_read",
   "memory_write",
   "handoff_to_agent",
+  "lookup_merchant",
+  "search_transactions",
+  "provider_status",
 ];
 
 const GUARDRAIL_KINDS = [
@@ -79,6 +82,7 @@ export function AgentForm({
   const [settings, setSettings] = useState<Settings | null>(null);
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const availableTools = settings?.available_tools ?? ALL_TOOLS;
 
   useEffect(() => {
     api.getSettings().then(setSettings).catch(() => {});
@@ -131,7 +135,7 @@ export function AgentForm({
                 className="input"
                 value={d.name}
                 onChange={(e) => setD({ ...d, name: e.target.value })}
-                placeholder="Researcher"
+                placeholder="Payment Investigator"
               />
             </div>
             <div>
@@ -183,7 +187,7 @@ export function AgentForm({
           <div>
             <label className="label">Tools</label>
             <div className="flex flex-wrap gap-2">
-              {ALL_TOOLS.map((t) => {
+              {availableTools.map((t) => {
                 const on = d.tools.includes(t);
                 return (
                   <button

@@ -80,7 +80,9 @@ async def test_lookup_agent_by_name():
     async with session_scope() as s:
         s.add(AgentModel(name=f"LookupTest-{uuid.uuid4().hex[:6]}"))
         await s.flush()
-        name = (await s.execute(__import__("sqlalchemy").select(AgentModel))).scalars().all()[-1].name
+        name = (
+            (await s.execute(__import__("sqlalchemy").select(AgentModel))).scalars().all()[-1].name
+        )
     found = await tools.lookup_agent_by_name(name)
     assert found is not None
     missing = await tools.lookup_agent_by_name("does-not-exist-xyz")
@@ -95,3 +97,39 @@ async def test_send_telegram_returns_error_without_token():
         r = await tools.send_telegram("123", "hi")
     assert r["ok"] is False
     assert r["error"] == "telegram_not_configured"
+
+
+async def test_lookup_merchant_known_and_unknown():
+    found = await tools.lookup_merchant("Globo Bistro")
+    assert found["ok"] is True
+    assert found["merchant"]["id"] == "mch_globo_bistro"
+    assert found["recent_summary"]["dominant_failure_code"] == "PROVIDER_TIMEOUT"
+
+    missing = await tools.lookup_merchant("not-a-merchant")
+    assert missing["ok"] is False
+    assert missing["error"] == "merchant_not_found"
+
+
+async def test_search_transactions_filters_by_payment_dimensions():
+    result = await tools.search_transactions(
+        "mch_globo_bistro",
+        country="BR",
+        payment_method="pix",
+        status="failed",
+    )
+    assert result["ok"] is True
+    assert result["aggregate"]["failed_count"] == 2
+    assert {txn["payment_method"] for txn in result["transactions"]} == {"pix"}
+    assert {txn["status"] for txn in result["transactions"]} == {"failed"}
+
+
+async def test_provider_status_degraded_and_healthy_cases():
+    degraded = await tools.provider_status(provider="PixHub", country="BR", payment_method="pix")
+    assert degraded["ok"] is True
+    assert degraded["status"] == "degraded"
+    assert degraded["incidents"][0]["id"] == "inc_pixhub_br_0524"
+
+    healthy = await tools.provider_status(provider="CardNet", country="CO", payment_method="card")
+    assert healthy["ok"] is True
+    assert healthy["status"] == "healthy"
+    assert healthy["incidents"] == []

@@ -25,6 +25,9 @@ KNOWN_TOOLS = [
     "memory_read",
     "memory_write",
     "handoff_to_agent",
+    "lookup_merchant",
+    "search_transactions",
+    "provider_status",
 ]
 
 

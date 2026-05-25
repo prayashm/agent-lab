@@ -53,7 +53,7 @@ Next.js 15 App Router. Five pages:
 
 **`runtime/`** — pure logic (no I/O concerns).
 - `agent_factory.py:build_agent(row)` — materializes a Pydantic AI `Agent` from a stored config: composes `instructions` (role + prompt + interaction_rules + guardrail rendering), binds tools via `@agent.tool` keyed on the row's `tools` allowlist, registers an `@agent.output_validator` for guardrails. Models are constructed via `OpenAIChatModel(provider=OpenRouterProvider(api_key=...))`.
-- `tools.py` — bare async implementations of the seven tools: `web_search` (DuckDuckGo), `send_telegram`, `workspace_read/write` (sandboxed per-run dir), `memory_read/write`, `lookup_agent_by_name` for handoffs.
+- `tools.py` — bare async implementations of the core tools: `web_search` (DuckDuckGo), `send_telegram`, `workspace_read/write` (sandboxed per-run dir), `memory_read/write`, `lookup_agent_by_name` for handoffs, plus deterministic payments mock tools (`lookup_merchant`, `search_transactions`, `provider_status`).
 - `guardrails.py` — validators (max_words / forbid_substring / regex_must_match / regex_forbid). Renders to system prompt + raises `GuardrailViolation` from `validate_output` so Pydantic AI retries.
 - `conditions.py` — edge-condition evaluator (always / contains / regex / equals / iter_lt / iter_gte).
 - `cost.py` — `estimate_cost(model, p, c)` via `litellm.cost_per_token`; `extract_usage(usage_obj)` reads Pydantic AI's usage shape.
@@ -77,7 +77,7 @@ Next.js 15 App Router. Five pages:
 
 **`api/`** — REST routes (agents/workflows/runs/messages/bindings/settings) + WebSocket router. `settings_api.py` persists keys to the repo-root `.env` file so the BYOK form survives restarts.
 
-**`seeds/run.py`** — idempotent seed of seven agents and two template workflows ("Research & Brief", "Telegram Triage").
+**`seeds/run.py`** — idempotent seed of payments-ops agents and two template workflows ("Merchant Payment Failure Triage", "Provider Incident Brief").
 
 ## Critical paths and how they’re tested
 

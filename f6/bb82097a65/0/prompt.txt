@@ -1,1 +1,6 @@
+- commit the changes
+- the missing database - could it be made to work with default database the docker compose postgres gives? otherwise we need to have a setup test step in make
+
+---
+
 scrub y.uno from the code and commit

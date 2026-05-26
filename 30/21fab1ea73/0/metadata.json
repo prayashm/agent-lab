@@ -1,0 +1,37 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "3021fab1ea73",
+  "session_id": "601f25e0-6221-4c65-963a-c04402f29c5c",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-26T20:34:12.257249Z",
+  "branch": "main",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "web/app/workflows/page.tsx"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "5d870cd1e83f",
+  "token_usage": {
+    "input_tokens": 172,
+    "cache_creation_tokens": 334560,
+    "cache_read_tokens": 9665376,
+    "output_tokens": 32143,
+    "api_call_count": 139
+  },
+  "session_metrics": {
+    "turn_count": 7
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-26T20:34:12.234692Z",
+    "agent_lines": 73,
+    "agent_removed": 11,
+    "human_added": 147,
+    "human_modified": 0,
+    "human_removed": 0,
+    "total_committed": 220,
+    "total_lines_changed": 268,
+    "agent_percentage": 31.343283582089555,
+    "metric_version": 2
+  }
+}

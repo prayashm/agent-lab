@@ -1,0 +1,35 @@
+Let’s think about the JTBD of the users using this tool. Want to position and clear up any generic and unnecessary cognitive complexity from the UI.
+
+---
+
+Let’s start with these in background agents (use sonnet model). 
+
+Can the positioning be guessed from the challenge.pdf?
+
+---
+
+<task-notification>
+<task-id>ac4ffbf3095c27d9f</task-id>
+<tool-use-id>REDACTED</tool-use-id>
+<output-file>/private/tmp/claude-501/-Users-prayash-learn-agent-labs/64205539-9332-465f-821b-2ca5b59734dc/tasks/ac4ffbf3095c27d9f.output</output-file>
+<status>completed</status>
+<summary>Agent "Homepage redesign for evaluator audience" completed</summary>
+<result>There is a `/runs/page.tsx` — the `ls` output was misleading (it showed `[id]` and `page.tsx` on separate lines). `/runs` is a valid route. The homepage is correct as written. Done.
+
+---
+
+Here is what changed in `/Users/prayash/learn/agent-labs/web/app/page.tsx`:
+
+**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "Yuno AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
+
+**CTAs** — Replaced "Manage Agents / Browse Workflows / Setup keys" with three guided-evaluation CTAs matching the new "How it works" flow: Configure Agents → Build Workflows → View Runs, plus Setup API keys as a ghost link.
+
+**How it works section** — New 3-column card grid with numbered steps (01/02/03), one sentence description each, and a direct link per step. Maps exactly to the evaluation journey.
+
+**Capabilities grid** — 8-item 2-column grid covering every challenge success criterion: visual workflow builder, Temporal runtime, live monitoring, token/cost tracking, Telegram, multi-agent coordination, memory, guardrails. Each item has a short implementation detail so the evaluator sees substance without clicking.
+
+**Tech stack** — Expanded from 3 to 6 entries (added FastAPI+asyncpg, Next.js+React Flow, LiteLLM+OpenRouter) and repositioned from hero footer to its own labeled section at the bottom.
+
+All classes used (`card`, `btn-primary`, `btn`, `btn-ghost`, `text-accent`, `text-ink-*`) are from the existing design system. No new dependencies, no `"use client"`.</result>
+<usage><total_tokens>19308</total_tokens><tool_uses>8</tool_uses><duration_ms>60041</duration_ms></usage>
+</task-notification>

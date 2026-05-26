@@ -38,7 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </Link>
           ))}
           <div className="mt-auto px-3 py-2 text-[11px] text-ink-400">
-            <div>Reference implementation</div>
+            <div>Agent Lab</div>
             <div>v0.1.0</div>
           </div>
         </aside>

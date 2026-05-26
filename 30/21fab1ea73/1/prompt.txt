@@ -20,7 +20,7 @@ Can the positioning be guessed from the challenge.pdf?
 
 Here is what changed in `/Users/prayash/learn/agent-labs/web/app/page.tsx`:
 
-**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "Yuno AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
+**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "agentlab AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
 
 **CTAs** — Replaced "Manage Agents / Browse Workflows / Setup keys" with three guided-evaluation CTAs matching the new "How it works" flow: Configure Agents → Build Workflows → View Runs, plus Setup API keys as a ghost link.
 
@@ -33,16 +33,3 @@ Here is what changed in `/Users/prayash/learn/agent-labs/web/app/page.tsx`:
 All classes used (`card`, `btn-primary`, `btn`, `btn-ghost`, `text-accent`, `text-ink-*`) are from the existing design system. No new dependencies, no `"use client"`.</result>
 <usage><total_tokens>19308</total_tokens><tool_uses>8</tool_uses><duration_ms>60041</duration_ms></usage>
 </task-notification>
-
----
-
-Push to origin. 
-
-About the positioning yes I want everything glanceable for the evaluator. Note they will be accessing the hosted link: agents.prayash.dev. I want them to come to an already setup space where they can see at least 1 live workflow - which they can quickly inspect. 
-
-Can we plan for 1 surprise?
-Like a trigger for the workflow could be from this agent website itself? As one logs in?
-
-Note: we need to prepare a script / talking flow for a video recording of working app as a submission. 
-
-Actually can you note all deliverables in a CHECKLIST.md (don’t commit that)

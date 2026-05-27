@@ -57,7 +57,19 @@ export default function AgentsPage() {
       />
       <div className="flex-1 overflow-auto px-8 py-6">
         {loading ? (
-          <div className="text-ink-400">Loading…</div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="card space-y-3">
+                <div className="h-4 w-1/2 bg-ink-700 animate-pulse rounded" />
+                <div className="h-3 w-1/3 bg-ink-700 animate-pulse rounded" />
+                <div className="h-12 w-full bg-ink-700 animate-pulse rounded mt-2" />
+                <div className="flex gap-1.5 mt-2">
+                  <div className="h-5 w-16 bg-ink-700 animate-pulse rounded-full" />
+                  <div className="h-5 w-12 bg-ink-700 animate-pulse rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
         ) : agents.length === 0 ? (
           <div className="card text-ink-300">
             No agents yet. Run <code className="text-accent">make seed</code> or create one.

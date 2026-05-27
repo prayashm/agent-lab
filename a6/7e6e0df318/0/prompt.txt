@@ -72,3 +72,10 @@ Yes, plan that using Opus
 ---
 
 Can we move the banner to top right. Also the homepage. And set the delay to 4s. Let’s have minimal text - as humanly wrote. Otherwise it’s distracting.
+
+---
+
+I meant the text: headline A working AI Agent ..., agents run on a temporal ... This is not a mockup. Is too much.
+Remove it please.
+
+Rename "Run" to "Activity" and anything else related. This is from the earlier suggestion of JTBD

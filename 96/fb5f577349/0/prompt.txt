@@ -20,7 +20,7 @@ Can the positioning be guessed from the challenge.pdf?
 
 Here is what changed in `/Users/prayash/learn/agent-labs/web/app/page.tsx`:
 
-**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "Yuno AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
+**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "agentlab AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
 
 **CTAs** — Replaced "Manage Agents / Browse Workflows / Setup keys" with three guided-evaluation CTAs matching the new "How it works" flow: Configure Agents → Build Workflows → View Runs, plus Setup API keys as a ghost link.
 
@@ -79,11 +79,3 @@ I meant the text: headline A working AI Agent ..., agents run on a temporal ... 
 Remove it please.
 
 Rename "Run" to "Activity" and anything else related. This is from the earlier suggestion of JTBD
-
----
-
-can we add some loading states to workflows, activity - otherwise things just jump into a blank panel
-similar for setting - keys show as missing then suddenly go into 'set'
-
-use claude frontend skill
-while you are at it, please update the colours to something from this image grap as scheme[Image #2]

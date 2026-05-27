@@ -79,3 +79,11 @@ I meant the text: headline A working AI Agent ..., agents run on a temporal ... 
 Remove it please.
 
 Rename "Run" to "Activity" and anything else related. This is from the earlier suggestion of JTBD
+
+---
+
+can we add some loading states to workflows, activity - otherwise things just jump into a blank panel
+similar for setting - keys show as missing then suddenly go into 'set'
+
+use claude frontend skill
+while you are at it, please update the colours to something from this image grap as scheme[Image #2]

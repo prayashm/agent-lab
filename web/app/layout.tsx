@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 const nav = [
   { href: "/agents", label: "Agents", Icon: Bot },
   { href: "/workflows", label: "Workflows", Icon: Workflow },
-  { href: "/runs", label: "Runs", Icon: Activity },
+  { href: "/runs", label: "Activity", Icon: Activity },
   { href: "/chat", label: "Chat", Icon: MessageSquare },
   { href: "/settings", label: "Settings", Icon: Settings },
 ];

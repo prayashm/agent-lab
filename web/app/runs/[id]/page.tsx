@@ -85,7 +85,7 @@ export default function RunDetail() {
   return (
     <>
       <PageHeader
-        title={`Run ${run.id.slice(0, 8)}`}
+        title={`Activity ${run.id.slice(0, 8)}`}
         subtitle={`${run.status} · trigger: ${run.trigger}`}
         actions={
           <>

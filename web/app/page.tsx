@@ -11,15 +11,10 @@ export default function Home() {
           <div className="text-xs uppercase tracking-widest text-accent mb-3">
             Yuno AI Challenge Submission
           </div>
-          <h1 className="text-4xl font-semibold tracking-tight mb-4">
-            A working AI agent orchestration system — built end to end.
+          <h1 className="text-4xl font-semibold tracking-tight mb-8">
+            AI Agent Orchestration Platform
           </h1>
-          <p className="text-ink-300 text-lg leading-relaxed max-w-2xl">
-            Agents run on a real Temporal workflow engine. Workflows are built visually.
-            Every run streams live events. One agent is reachable over Telegram. Token costs
-            are tracked per run. This is not a mockup.
-          </p>
-          <div className="mt-8 flex gap-3 flex-wrap">
+          <div className="flex gap-3 flex-wrap">
             <Link href="/agents" className="btn-primary">
               Configure Agents
             </Link>
@@ -27,7 +22,7 @@ export default function Home() {
               Build Workflows
             </Link>
             <Link href="/runs" className="btn">
-              View Runs
+              View Activity
             </Link>
             <Link href="/settings" className="btn-ghost">
               Setup API keys →
@@ -59,9 +54,9 @@ export default function Home() {
               {
                 step: "03",
                 title: "Run & Monitor",
-                desc: "Trigger a run and watch each step stream live over WebSocket. Token costs shown per run.",
+                desc: "Trigger a run and watch each step stream live over WebSocket. Token costs shown per activity.",
                 href: "/runs",
-                cta: "Open Runs →",
+                cta: "Open Activity →",
               },
             ].map((x) => (
               <div key={x.step} className="card flex flex-col gap-3">

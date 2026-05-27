@@ -72,7 +72,7 @@ function toDraft(a?: Agent): Draft {
     memory_enabled: a.memory_enabled,
     guardrails: a.guardrails.map((g) => ({
       kind: String(g.kind),
-      value: g.value as string | number,
+      value: g.value != null ? (g.value as string | number) : "",
     })),
     interaction_rules: a.interaction_rules,
   };
@@ -317,7 +317,14 @@ export function AgentForm({
                       </select>
                       <input
                         className="input flex-1 font-mono text-xs"
-                        value={String(g.value)}
+                        type={g.kind === "max_words" ? "number" : "text"}
+                        min={g.kind === "max_words" ? 0 : undefined}
+                        placeholder={g.kind === "max_words" ? "300" : "value"}
+                        value={
+                          g.kind === "max_words"
+                            ? (Number(g.value) || "")
+                            : String(g.value ?? "")
+                        }
                         onChange={(e) => {
                           const next = [...d.guardrails];
                           next[i] = {

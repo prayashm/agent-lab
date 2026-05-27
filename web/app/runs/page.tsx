@@ -33,14 +33,14 @@ export default function RunsPage() {
   return (
     <>
       <PageHeader
-        title="Runs"
-        subtitle={`${runs.length} runs total`}
+        title="Activity"
+        subtitle={`${runs.length} total`}
         actions={<Link href="/workflows" className="btn">Start one</Link>}
       />
       <div className="flex-1 overflow-auto px-8 py-6">
         {runs.length === 0 ? (
           <div className="card text-ink-300">
-            No runs yet. Open a workflow and hit Run.
+            No activity yet. Open a workflow and hit Run.
           </div>
         ) : (
           <div className="space-y-2">

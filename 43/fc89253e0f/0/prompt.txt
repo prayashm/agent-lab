@@ -20,7 +20,7 @@ Can the positioning be guessed from the challenge.pdf?
 
 Here is what changed in `/Users/prayash/learn/agent-labs/web/app/page.tsx`:
 
-**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "Yuno AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
+**Hero** — Label changed from the generic "AI Agent Orchestration Platform" to "agentlab AI Challenge Submission". The tagline now leads with a confidence statement ("This is not a mockup.") rather than a feature description.
 
 **CTAs** — Replaced "Manage Agents / Browse Workflows / Setup keys" with three guided-evaluation CTAs matching the new "How it works" flow: Configure Agents → Build Workflows → View Runs, plus Setup API keys as a ghost link.
 
@@ -50,7 +50,3 @@ Actually can you note all deliverables in a CHECKLIST.md (don’t commit that)
 ---
 
 In a subagent (using sonnet) can you: add a url based auth? I want them to have a seamless way to login by clicking on the link I privately share with them in the submission form. Clicking the link should log them in. We could base64 encode the password and pass it as query param.
-
----
-
-yes push please

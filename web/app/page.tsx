@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WelcomeRunBanner } from "@/components/welcome-run-banner";
 
 export default function Home() {
   return (
@@ -149,6 +150,7 @@ export default function Home() {
         </section>
 
       </div>
+      <WelcomeRunBanner />
     </div>
   );
 }

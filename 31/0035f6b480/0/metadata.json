@@ -1,0 +1,45 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "310035f6b480",
+  "session_id": "64205539-9332-465f-821b-2ca5b59734dc",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-27T19:17:14.440114Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "3778ac187082",
+  "token_usage": {
+    "input_tokens": 990,
+    "cache_creation_tokens": 800741,
+    "cache_read_tokens": 15301480,
+    "output_tokens": 90385,
+    "api_call_count": 153
+  },
+  "session_metrics": {
+    "turn_count": 15
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 1,
+      "user_lines_removed": 1,
+      "agent_lines_added": 299,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        "web/tsconfig.tsbuildinfo": 1
+      },
+      "user_removed_per_file": {
+        "web/tsconfig.tsbuildinfo": 1
+      }
+    }
+  ]
+}

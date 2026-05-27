@@ -16,7 +16,7 @@ export function WelcomeRunBanner() {
     if (localStorage.getItem("welcome-run-done")) return;
     localStorage.setItem("welcome-run-done", "1");
 
-    (async () => {
+    const t = setTimeout(async () => {
       try {
         const workflows = await api.listWorkflows();
         const template = workflows.find(
@@ -28,29 +28,28 @@ export function WelcomeRunBanner() {
       } catch {
         // silent no-op
       }
-    })();
+    }, 4000);
+
+    return () => clearTimeout(t);
   }, []);
 
   if (!runId) return null;
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 rounded-xl border border-ink-600 bg-ink-800 px-4 py-3 shadow-2xl text-sm">
-      <span className="w-2 h-2 rounded-full bg-accent shrink-0 animate-pulse" />
-      <span className="text-ink-200">
-        Demo workflow started —
-      </span>
+    <div className="fixed top-4 right-4 z-50 flex items-center gap-2.5 rounded-lg border border-ink-600 bg-ink-800/95 px-3 py-2 shadow-xl text-sm backdrop-blur">
+      <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 animate-pulse" />
       <Link
         href={`/runs/${runId}`}
-        className="text-accent hover:text-accent-soft font-medium transition-colors"
+        className="text-ink-200 hover:text-ink-50 transition-colors"
       >
-        View live run →
+        a run just started →
       </Link>
       <button
-        className="btn-ghost ml-1 px-1"
+        className="btn-ghost px-1 py-0.5"
         onClick={() => setRunId(null)}
         aria-label="Dismiss"
       >
-        <X size={14} />
+        <X size={12} />
       </button>
     </div>
   );

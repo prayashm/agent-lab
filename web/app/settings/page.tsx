@@ -146,6 +146,20 @@ export default function SettingsPage() {
                 ))}
               </div>
             </div>
+
+            <div className="card text-sm">
+              <h2 className="font-semibold mb-1">Demo</h2>
+              <p className="text-ink-400 mb-3">Re-trigger the welcome run banner on next page load.</p>
+              <button
+                className="btn"
+                onClick={() => {
+                  localStorage.removeItem("welcome-run-done");
+                  window.location.href = "/";
+                }}
+              >
+                Reset welcome run
+              </button>
+            </div>
           </>
         ) : null}
       </div>

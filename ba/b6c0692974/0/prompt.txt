@@ -68,3 +68,7 @@ Yes, plan that using Opus
 ---
 
 /compound-engineering:ce-work
+
+---
+
+Can we move the banner to top right. Also the homepage. And set the delay to 4s. Let’s have minimal text - as humanly wrote. Otherwise it’s distracting.

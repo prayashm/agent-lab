@@ -95,3 +95,8 @@ Please push
 ---
 
 Try the app and send me a video
+
+---
+
+great, can you give me a setting to clear the localStorage flag for prior session?
+also add the skeletal loading to agents page

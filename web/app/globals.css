@@ -2,31 +2,33 @@
 @import "@xyflow/react/dist/style.css";
 
 @theme {
-  --color-ink-50: #f6f7f9;
-  --color-ink-100: #eceef2;
-  --color-ink-200: #d3d8e1;
-  --color-ink-300: #a4adbd;
-  --color-ink-400: #737e92;
-  --color-ink-500: #525c70;
-  --color-ink-600: #3a4254;
-  --color-ink-700: #262c3b;
-  --color-ink-800: #181d28;
-  --color-ink-900: #0c1018;
-  --color-accent: #ff8a3d;
-  --color-accent-soft: #ffb986;
+  /* Light mode ink scale: 50 = near-black, 900 = white */
+  --color-ink-50: #0F0F14;
+  --color-ink-100: #1F2937;
+  --color-ink-200: #374151;
+  --color-ink-300: #4B5563;
+  --color-ink-400: #6B7280;
+  --color-ink-500: #9CA3AF;
+  --color-ink-600: #D1D5DB;
+  --color-ink-700: #E8E8ED;
+  --color-ink-800: #F5F5F7;
+  --color-ink-900: #FFFFFF;
+  --color-accent: #3535E0;
+  --color-accent-soft: #6B6BFF;
+  --color-lime: #CAFF00;
   --font-sans: ui-sans-serif, system-ui, Inter, sans-serif;
   --font-mono: ui-monospace, Menlo, monospace;
 }
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
   height: 100%;
-  background: #0c1018;
-  color: #eceef2;
+  background: #FAFAFA;
+  color: #0F0F14;
 }
 
 * {
@@ -34,7 +36,7 @@ body {
 }
 
 .btn {
-  @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-ink-600 bg-ink-700 px-3 py-1.5 text-sm font-medium hover:bg-ink-600 transition-colors;
+  @apply inline-flex items-center justify-center gap-1.5 rounded-md border border-ink-600 bg-ink-800 px-3 py-1.5 text-sm font-medium text-ink-200 hover:bg-ink-700 transition-colors;
 }
 .btn-primary {
   @apply inline-flex items-center justify-center gap-1.5 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-ink-900 hover:bg-accent-soft transition-colors;
@@ -43,39 +45,37 @@ body {
   @apply inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-ink-300 hover:bg-ink-700 hover:text-ink-100 transition-colors;
 }
 .card {
-  @apply rounded-lg border border-ink-700 bg-ink-800/60 p-4;
+  @apply rounded-lg border border-ink-700 bg-white p-4;
 }
 .input {
-  @apply w-full rounded-md border border-ink-600 bg-ink-900 px-2.5 py-1.5 text-sm placeholder-ink-400 focus:border-accent focus:outline-none;
+  @apply w-full rounded-md border border-ink-600 bg-white px-2.5 py-1.5 text-sm text-ink-100 placeholder-ink-500 focus:border-accent focus:outline-none;
 }
 .label {
   @apply block text-xs uppercase tracking-wide text-ink-300 mb-1;
 }
 .pill {
-  @apply inline-flex items-center rounded-full bg-ink-700 px-2 py-0.5 text-xs text-ink-200;
+  @apply inline-flex items-center rounded-full bg-ink-700 px-2 py-0.5 text-xs text-ink-300;
 }
 .pill-ok {
-  @apply inline-flex items-center rounded-full bg-emerald-700/40 text-emerald-200 px-2 py-0.5 text-xs;
+  @apply inline-flex items-center rounded-full bg-emerald-100 text-emerald-700 px-2 py-0.5 text-xs;
 }
 .pill-warn {
-  @apply inline-flex items-center rounded-full bg-amber-700/40 text-amber-200 px-2 py-0.5 text-xs;
+  @apply inline-flex items-center rounded-full bg-amber-100 text-amber-700 px-2 py-0.5 text-xs;
 }
 .pill-err {
-  @apply inline-flex items-center rounded-full bg-red-700/40 text-red-200 px-2 py-0.5 text-xs;
+  @apply inline-flex items-center rounded-full bg-red-100 text-red-700 px-2 py-0.5 text-xs;
 }
 
 .react-flow__node {
   font-family: ui-sans-serif, system-ui, sans-serif;
 }
 
-/* Override React Flow Controls button defaults to match dark theme.
-   The .dark class variant in @xyflow/react only fires when .dark is on
-   the ReactFlow element; we set these globally instead. */
+/* Override React Flow Controls to match light theme */
 .react-flow__controls-button {
-  --xy-controls-button-background-color-default: #181d28;
-  --xy-controls-button-border-color-default: #3a4254;
-  --xy-controls-button-color-default: #a4adbd;
+  --xy-controls-button-background-color-default: #FFFFFF;
+  --xy-controls-button-border-color-default: #E8E8ED;
+  --xy-controls-button-color-default: #4B5563;
 }
 .react-flow__controls-button:hover {
-  --xy-controls-button-background-color-default: #262c3b;
+  --xy-controls-button-background-color-default: #F5F5F7;
 }

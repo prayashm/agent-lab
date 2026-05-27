@@ -8,12 +8,17 @@ import { Plus, Trash2, X } from "lucide-react";
 
 export default function WorkflowsPage() {
   const [workflows, setWorkflows] = useState<Workflow[]>([]);
+  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [newName, setNewName] = useState("");
   const [newDesc, setNewDesc] = useState("");
   const [creating, setCreating] = useState(false);
 
-  const refresh = async () => setWorkflows(await api.listWorkflows());
+  const refresh = async () => {
+    setLoading(true);
+    setWorkflows(await api.listWorkflows());
+    setLoading(false);
+  };
   useEffect(() => {
     refresh();
   }, []);
@@ -60,6 +65,17 @@ export default function WorkflowsPage() {
         }
       />
       <div className="flex-1 overflow-auto px-8 py-6">
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="card space-y-3">
+                <div className="h-4 w-2/3 bg-ink-700 animate-pulse rounded" />
+                <div className="h-3 w-full bg-ink-700 animate-pulse rounded" />
+                <div className="h-3 w-1/2 bg-ink-700 animate-pulse rounded" />
+              </div>
+            ))}
+          </div>
+        ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {workflows.map((w) => (
             <Link
@@ -92,6 +108,7 @@ export default function WorkflowsPage() {
             </Link>
           ))}
         </div>
+        )}
       </div>
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">

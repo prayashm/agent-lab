@@ -20,7 +20,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen flex">
-        <aside className="w-56 border-r border-ink-700 bg-ink-900/80 px-3 py-4 flex flex-col gap-1">
+        <aside className="w-56 border-r border-ink-700 bg-ink-900 px-3 py-4 flex flex-col gap-1">
           <Link href="/" className="px-3 py-3 mb-2">
             <div className="text-xl font-semibold tracking-tight">
               <span className="text-accent">Agent Lab</span>

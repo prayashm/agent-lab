@@ -17,12 +17,14 @@ const PILL: Record<string, string> = {
 export default function RunsPage() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [workflows, setWorkflows] = useState<Record<string, Workflow>>({});
+  const [loading, setLoading] = useState(true);
   const refresh = async () => {
     const [r, ws] = await Promise.all([api.listRuns(), api.listWorkflows()]);
     setRuns(r);
     const map: Record<string, Workflow> = {};
     for (const w of ws) map[w.id] = w;
     setWorkflows(map);
+    setLoading(false);
   };
   useEffect(() => {
     refresh();
@@ -38,7 +40,20 @@ export default function RunsPage() {
         actions={<Link href="/workflows" className="btn">Start one</Link>}
       />
       <div className="flex-1 overflow-auto px-8 py-6">
-        {runs.length === 0 ? (
+        {loading ? (
+          <div className="space-y-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="card flex items-center gap-4">
+                <div className="w-4 h-4 rounded-full bg-ink-700 animate-pulse shrink-0" />
+                <div className="flex-1 space-y-2">
+                  <div className="h-3 w-16 bg-ink-700 animate-pulse rounded" />
+                  <div className="h-4 w-32 bg-ink-700 animate-pulse rounded" />
+                </div>
+                <div className="h-3 w-24 bg-ink-700 animate-pulse rounded" />
+              </div>
+            ))}
+          </div>
+        ) : runs.length === 0 ? (
           <div className="card text-ink-300">
             No activity yet. Open a workflow and hit Run.
           </div>

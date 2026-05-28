@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
+from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
@@ -11,6 +12,7 @@ from app.api.schemas import (
     EventRead,
     MessageRead,
     RunRead,
+    RunReceiptRead,
     RunStartRequest,
     TokenSummary,
     TokenUsageRead,
@@ -114,6 +116,72 @@ async def list_messages(
         )
     ).scalars().all()
     return list(rows)
+
+
+@router.get("/{run_id}/receipt", response_model=RunReceiptRead)
+async def run_receipt(run_id: str, session: AsyncSession = Depends(get_session)) -> RunReceiptRead:
+    run = (await session.execute(select(Run).where(Run.id == run_id))).scalar_one_or_none()
+    if run is None:
+        raise HTTPException(404, "run not found")
+    wf = (
+        await session.execute(select(Workflow).where(Workflow.id == run.workflow_id))
+    ).scalar_one_or_none()
+
+    events = (
+        await session.execute(
+            select(Event).where(Event.run_id == run_id).order_by(Event.id)
+        )
+    ).scalars().all()
+
+    steps = sum(1 for e in events if e.kind == "agent_finish")
+    tool_calls = sum(1 for e in events if e.kind == "tool_call")
+    guardrails = sum(1 for e in events if e.kind == "guardrail_failed")
+
+    token_rows = (
+        await session.execute(select(TokenUsage).where(TokenUsage.run_id == run_id))
+    ).scalars().all()
+    total_tokens = sum(r.total_tokens for r in token_rows)
+    cost_usd = sum(r.cost_usd for r in token_rows)
+
+    if run.output and run.output.get("final_output"):
+        import re
+        text = str(run.output["final_output"])
+        # Strip markdown bold/italic and collapse whitespace to a single line
+        text = re.sub(r"\*{1,2}([^*]+)\*{1,2}", r"\1", text)
+        text = re.sub(r"\s+", " ", text).strip()
+        idx = next((i for i, c in enumerate(text[:300]) if c in ".!?"), -1)
+        one_liner = text[: idx + 1] if idx > 20 else text[:220]
+    elif run.status == "failed":
+        one_liner = run.error or "Run failed"
+    else:
+        parts: list[str] = []
+        if steps:
+            parts.append(f"{steps} step{'s' if steps != 1 else ''}")
+        if tool_calls:
+            parts.append(f"{tool_calls} tool call{'s' if tool_calls != 1 else ''}")
+        if guardrails:
+            parts.append(f"{guardrails} guardrail trigger{'s' if guardrails != 1 else ''}")
+        one_liner = ", ".join(parts) or "No output recorded"
+
+    duration: int | None = None
+    if run.finished_at and run.started_at:
+        s = run.started_at.replace(tzinfo=timezone.utc) if run.started_at.tzinfo is None else run.started_at
+        f = run.finished_at.replace(tzinfo=timezone.utc) if run.finished_at.tzinfo is None else run.finished_at
+        duration = int((f - s).total_seconds())
+
+    return RunReceiptRead(
+        run_id=run_id,
+        workflow_id=str(run.workflow_id),
+        workflow_name=wf.name if wf else run.workflow_id[:8],
+        one_liner=one_liner,
+        steps_completed=steps,
+        tool_calls=tool_calls,
+        guardrail_triggers=guardrails,
+        total_tokens=total_tokens,
+        cost_usd=cost_usd,
+        duration_seconds=duration,
+        started_at=run.started_at,
+    )
 
 
 @router.get("/{run_id}/tokens", response_model=TokenSummary)

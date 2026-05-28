@@ -1,8 +1,9 @@
 import "./globals.css";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Activity, Bot, MessageSquare, Settings, Workflow } from "lucide-react";
+import { Activity, Bot, Inbox, MessageSquare, Settings, Workflow } from "lucide-react";
 import { version } from "../package.json";
+import { NavLink } from "@/components/nav-link";
 
 export const metadata: Metadata = {
   title: "Agent Lab — AI Agent Orchestration",
@@ -10,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 const nav = [
+  { href: "/inbox", label: "Inbox", Icon: Inbox },
   { href: "/agents", label: "Agents", Icon: Bot },
   { href: "/workflows", label: "Workflows", Icon: Workflow },
   { href: "/runs", label: "Activity", Icon: Activity },
@@ -29,14 +31,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div className="text-[11px] uppercase tracking-widest text-ink-400">Orchestrator</div>
           </Link>
           {nav.map(({ href, label, Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="flex items-center gap-2 rounded-md px-3 py-2 text-sm text-ink-200 hover:bg-ink-700 hover:text-ink-50 transition-colors"
-            >
-              <Icon size={16} />
-              {label}
-            </Link>
+            <NavLink key={href} href={href} label={label} Icon={Icon} />
           ))}
           <div className="mt-auto px-3 py-2 text-[11px] text-ink-400">
             <div>Agent Lab</div>

@@ -60,6 +60,13 @@ export const api = {
   listBindings: () => request<Binding[]>("GET", "/api/bindings"),
   createBinding: (data: Partial<Binding>) => request<Binding>("POST", "/api/bindings", data),
 
+  // Inbox
+  listInboxItems: (kind?: string) =>
+    request<InboxItem[]>("GET", `/api/inbox${kind ? `?kind=${kind}` : ""}`),
+
+  // Receipts
+  getReceipt: (runId: string) => request<RunReceipt>("GET", `/api/runs/${runId}/receipt`),
+
   // Settings
   getSettings: () => request<Settings>("GET", "/api/settings"),
   updateSettings: (data: Partial<SettingsUpdate>) =>
@@ -192,4 +199,31 @@ export type SettingsUpdate = {
   openrouter_api_key?: string;
   telegram_bot_token?: string;
   default_model?: string;
+};
+
+export type InboxItem = {
+  id: string;
+  kind: "needs_approval" | "has_question" | "broke";
+  run_id: string;
+  workflow_id: string;
+  workflow_name: string;
+  agent_id: string | null;
+  summary: string;
+  context: string;
+  created_at: string;
+  run_status: string;
+};
+
+export type RunReceipt = {
+  run_id: string;
+  workflow_id: string;
+  workflow_name: string;
+  one_liner: string;
+  steps_completed: number;
+  tool_calls: number;
+  guardrail_triggers: number;
+  total_tokens: number;
+  cost_usd: number;
+  duration_seconds: number | null;
+  started_at: string;
 };

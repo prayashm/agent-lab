@@ -189,3 +189,30 @@ class SettingsUpdate(BaseModel):
     openrouter_api_key: str | None = None
     telegram_bot_token: str | None = None
     default_model: str | None = None
+
+
+class InboxItemRead(BaseModel):
+    id: str
+    kind: str  # "needs_approval" | "has_question" | "broke"
+    run_id: str
+    workflow_id: str
+    workflow_name: str
+    agent_id: str | None
+    summary: str
+    context: str
+    created_at: UTCDatetime
+    run_status: str
+
+
+class RunReceiptRead(BaseModel):
+    run_id: str
+    workflow_id: str
+    workflow_name: str
+    one_liner: str
+    steps_completed: int
+    tool_calls: int
+    guardrail_triggers: int
+    total_tokens: int
+    cost_usd: float
+    duration_seconds: int | None
+    started_at: UTCDatetime

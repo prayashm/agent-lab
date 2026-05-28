@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api import agents as agents_api
+from app.api import inbox as inbox_api
 from app.api import messages as messages_api
 from app.api import runs as runs_api
 from app.api import settings_api
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
                 return JSONResponse({"detail": "Unauthorized"}, status_code=401)
         return await call_next(request)
     app.include_router(agents_api.router)
+    app.include_router(inbox_api.router)
     app.include_router(workflows_api.router)
     app.include_router(runs_api.router)
     app.include_router(messages_api.router)

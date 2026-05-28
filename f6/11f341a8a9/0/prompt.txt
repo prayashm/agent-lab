@@ -164,3 +164,7 @@ path end-to-end first; polish the rest around it.
 Phase 1 (inbox shell + card model) + Phase 2 (receipts), reusing existing run
 data. Smallest change that flips the daily-driver surface and is independently
 reviewable.
+
+---
+
+It’s: foryoureyesonly

@@ -1,0 +1,174 @@
+# Agent Orchestration Platform — UX Direction & Build Plan
+
+> Handoff spec for Claude Code. We are deliberately committing to the
+> LangChain/CrewAI “agents as a team” worldview as a steelman, while keeping
+> a few safety surfaces from the Simon Willison “loops + blast radius” school.
+
+## Context (current state)
+
+The repo already has:
+
+- Prompt/dialogue files for authoring agents
+- A node-graph workflow builder (connect nodes, run, inspect)
+- An activity page showing run traces / audit logs
+
+This works, but it optimizes for *building workflows*. Our users are busy
+transaction-operations people who think in terms of **managing a team**, not
+designing graphs. We are reframing the product around that mental model.
+
+## Thesis
+
+The platform is a **workforce management tool**, not an automation builder.
+The operator’s job is to manage a team of AI coworkers: hire them, give them
+authority, approve their exceptions, read their reports. The node graph becomes
+a configuration/visualization surface, not the daily driver.
+
+Build order is chosen to minimize rework: **receipts → inbox → approvals →
+roster → threads → templates → hiring → generative UI → memory**, with safety
+surfaces built in cross-cutting.
+
+-----
+
+## Build plan
+
+### Phase 1 — Exception inbox (the new daily driver)
+
+**What:** A new top-level Inbox page with three filters: *Needs approval*,
+*Agent has a question*, *Something broke*. Each entry is a card: agent
+name/avatar, what they propose, why, what they reviewed, and actions.
+**Why:** The activity log is forensic; operators need an actionable queue.
+**Reframe, don’t replace:** existing run/trace data becomes the “History” tab
+inside each card.
+**Done when:** an operator can clear a day’s exceptions from this page without
+opening the workflow builder or the raw logs.
+
+### Phase 2 — Receipts (coworker reports, not log lines)
+
+**What:** Every completed run emits a one-line human-readable receipt
+(“Handled 12 refunds, flagged 3 for review, blocked on 1”). Surface these as a
+daily standup digest per agent and per team.
+**Done when:** the home/inbox shows “what the team did” in plain language before
+any operator opens a trace.
+
+### Phase 3 — Approvals as conversation
+
+**What:** When an agent needs sign-off, render it as a natural-language DM
+(“Customer wants $450 refund, policy caps at $300, 4-yr loyal customer — approve
+as one-time exception?”). Operator replies approve / reject / reply-with-reason.
+**Capture:** store the operator’s free-text reasoning and attach it to that
+agent as a future few-shot example.
+**Done when:** approvals never appear as a bare modal dialog; reasoning is
+persisted and visible in the agent’s memory.
+
+### Phase 4 — Team roster / org chart (new home screen)
+
+**What:** Replace the agent-list/CRUD landing with a roster of agent cards
+(name, role, workload, recent throughput, reports-to, permissions) plus a
+reporting-structure view.
+**Agent profile:** system prompt rendered as “job description,” tools as
+“skills,” guardrails as “policies,” memory as “what they remember.”
+**Done when:** the same config data we already store is presented as an HR view,
+and clicking an agent drills into the profile.
+
+### Phase 5 — Inter-agent thread view
+
+**What:** Render agent-to-agent handoffs as a chat thread (Slack-style), not a
+JSON trace. Click any message to expand underlying tool calls / tokens / cost.
+**Why:** this is where the multi-agent paradigm actually pays off; don’t waste
+it on a stack-trace viewer.
+**Done when:** a two-agent handoff reads as a legible conversation by default.
+
+### Phase 6 — Team templates (satisfies “2+ workflow templates”)
+
+**What:** Ship two hireable squads (specified below). “Hire this team”
+provisions all agents, their memory, tools, and reporting structure at once.
+**Done when:** a fresh user can hire a squad and run an end-to-end task in
+under a few minutes (zero-to-working-workflow metric).
+
+### Phase 7 — Hire-an-agent flow (reframe CRUD)
+
+**What:** A conversational “recruiter” meta-agent that asks what role you need,
+drafts the job description, suggests tools and guardrails, and creates the agent.
+Output is a spec file; power users can edit the spec directly.
+**Done when:** a non-technical operator can create a working agent without
+touching a raw config form.
+
+### Phase 8 — Generative UI per case type
+
+**What:** The agent chooses the interface to render per inbox item (refund →
+policy + history + LTV form; suspicious activity → risk timeline; chargeback →
+claim-vs-evidence side-by-side).
+**Done when:** different case types render meaningfully different review UIs from
+the same inbox.
+
+### Phase 9 — Memory as queryable knowledge
+
+**What:** A searchable/editable shared-memory layer (“what did we decide last
+time this merchant disputed?”). Agents cite precedent; operators can browse and
+correct it.
+**Done when:** an operator can query past decisions and edit institutional memory.
+
+-----
+
+## The two demo templates (spec)
+
+### Refund Resolution Squad
+
+1. **Intake** — WhatsApp/Telegram-facing; gathers context from the customer.
+1. **Policy Analyst** — checks rules + customer history.
+1. **Approver** — auto-approves up to $X; escalates above; hands edge cases to a human.
+1. **Closer** — sends confirmation, updates the ledger.
+   Pre-wired with org chart, escalation paths, dollar thresholds, and seed memory.
+
+### Chargeback Defense Crew
+
+1. **Monitor** — listens to payment-provider webhooks.
+1. **Investigator** — pulls transaction logs, comms, delivery evidence.
+1. **Drafter** — writes the dispute response.
+1. **QA Reviewer** — second agent checks draft against the win-rate playbook.
+1. **Submitter** — human gate above a configurable amount.
+
+-----
+
+## Cross-cutting: safety surfaces (the Simon learnings we keep)
+
+- **Blast-radius panel** per agent: “what could this agent do?” — scope, dollar
+  limits, accounts/tools it can touch — shown *before* a run, not just after.
+- **Lethal-trifecta indicator:** flag any agent that simultaneously has private
+  data access + exposure to untrusted input (the messaging channel) + outbound
+  comms. The WhatsApp/Telegram agent will trip this; gate it explicitly.
+- **Loops need verifiable checks:** any feedback loop in a workflow must have a
+  concrete pass/fail check each iteration (reconciliation, constraint, test) —
+  no decorative loops.
+
+-----
+
+## Guardrails / non-goals
+
+- Do **not** make the node graph the primary surface; it is config/visualization.
+- Do **not** add multi-agent handoffs where a single agent + tools would do —
+  orchestrate only when the task genuinely needs it.
+- Keep the spec file as source of truth behind the conversational/visual layers.
+- Preserve existing persistence + run history; we are reframing presentation,
+  not throwing away the runtime.
+
+## Demo-critical path (challenge is 40% weighted on this)
+
+A live conversation through the messaging channel → an agent acts → a handoff to
+a second agent shown as a thread → an exception lands in the inbox → operator
+approves via DM → task completes → receipt + history visible. Wire this happy
+path end-to-end first; polish the rest around it.
+
+## Suggested first PR
+
+Phase 1 (inbox shell + card model) + Phase 2 (receipts), reusing existing run
+data. Smallest change that flips the daily-driver surface and is independently
+reviewable.
+
+---
+
+It’s: foryoureyesonly
+
+---
+
+Push. And give me checklist of things to test in the changes

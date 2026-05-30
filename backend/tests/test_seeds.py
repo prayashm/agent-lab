@@ -14,8 +14,12 @@ from app.db.session import session_scope
 pytestmark = pytest.mark.asyncio
 
 
-TEMPLATE_NAMES = {"Incident Detection & Response", "Scheduled Daily Health Report"}
-SEED_AGENT_NAMES = {"NOC Monitor", "Comms & Reporting"}
+TEMPLATE_NAMES = {
+    "Incident Detection & Response",
+    "Scheduled Daily Health Report",
+    "Incident Brief Review",
+}
+SEED_AGENT_NAMES = {"NOC Monitor", "Comms & Reporting", "Incident Writer", "Incident Critic"}
 
 # The demo input used by WelcomeRunBanner in web/components/welcome-run-banner.tsx
 _BANNER_DEMO_INPUT = (
@@ -112,6 +116,16 @@ async def test_seed_creates_showcase_templates_and_graphs(patch_session):
                     "wait_for_input"
                 ]
                 is True
+            )
+
+            # Incident Brief Review showcases a writer ↔ critic feedback loop:
+            # the critic loops REVISE back to the writer.
+            review = next(t for t in templates if t.name == "Incident Brief Review")
+            assert any(
+                e["source"] == "n_critic"
+                and e["target"] == "n_write"
+                and e["condition"]["value"] == "REVISE"
+                for e in review.graph["edges"]
             )
     finally:
         async with session_scope() as s:

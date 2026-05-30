@@ -2,7 +2,7 @@
 
 > agentlab AI Engineer Challenge submission.
 
-A platform for building, configuring, and running AI agents that collaborate over a real durable runtime. The flagship demo is a **two-agent payment-ops loop**: a **NOC Monitor** agent detects PSP anomalies in a live transaction stream, then hands off **asynchronously** to a **Comms & Reporting** agent that summarizes the incident, posts it to a human over Telegram, and answers follow-up questions.
+A platform for building, configuring, and running AI agents that collaborate over a real durable runtime. The flagship demo is a **two-agent payment-ops loop**: a **NOC Monitor** agent detects PSP anomalies in a live transaction stream, then hands off **asynchronously** to a **Comms & Reporting** agent that summarizes the incident and **broadcasts it to every on-call Ops Staff member over Telegram**, then handles their follow-up replies (human-in-the-loop).
 
 Built with **Pydantic AI + LiteLLM + Temporal + FastAPI + Next.js**.
 
@@ -126,48 +126,55 @@ web/app/
 ### Comms & Reporting
 
 - **role:** `Incident Comms & Reporting` | **temperature:** 0.4
-- **tools:** `get_incident`, `draft_client_update`, `write_postmortem`, `send_telegram`, `compile_health_report`
+- **tools:** `get_incident`, `draft_client_update`, `write_postmortem`, `broadcast_ops`, `compile_health_report`
 - **channels:** `["telegram"]`
-- On `incident.raised`: loads incident, drafts ops update, sends over Telegram, writes postmortem.
-- On human Telegram message: answers follow-up questions using incident context.
+- On `incident.raised`: loads incident, drafts ops update, `broadcast_ops` to **all on-call Ops Staff**, writes postmortem.
+- On an Ops Staff reply: answers the follow-up using incident context, then broadcasts the update so the whole team stays in sync.
+
+### Incident Writer / Incident Critic
+
+Two single-purpose agents that power the writer ↔ critic feedback-loop template: the **Writer** drafts an incident brief, the **Critic** returns `APPROVED` or `REVISE: <reason>`, looping until approved.
+
+---
+
+## Messaging channel — Ops Staff (Telegram)
+
+Anyone who messages the bot is an **on-call Ops Staff member**, not a workflow trigger:
+
+- `/start` pairs the sender (a row in `ops_staff`); `/stop` unpairs; `/who` shows the roster.
+- The `broadcast_ops` tool fans an incident alert out to **every active member** at once, persisting one outbound `Message` per recipient (visible in the **Ops Comms** page).
+- A normal reply from a paired member is routed as a **human-in-the-loop Temporal signal** to the most-recent in-flight run; if none is active, the bot just acknowledges.
+
+Message history is persisted in the `messages` table and mirrored per-member in the Ops Comms UI.
 
 ---
 
 ## Workflow templates
 
-Four templates ship out of the box. Run `make seed` to load them.
+Three templates ship out of the box. Run `make seed` to load them.
 
-### 1 — Incident Detection & Response *(conditions + feedback loop)*
+### 1 — Incident Detection & Response *(conditions + HITL loop)*
 
 ```
-[NOC Monitor] --(incident_id present)→ [Comms: notify human]
-[NOC Monitor] --(all nominal)→ [end]
+[NOC Monitor] --(output contains INCIDENT_RAISED)→ [Comms: broadcast to ops staff]
+[NOC Monitor] --(ALL_NOMINAL)→ [end]                       (no edge matches → clean stop)
 [Comms]       → [Await human reply]  (wait_for_input=true)
-[Await]       --(human asks follow-up "?")→ [Comms] (LOOP)
-[Await]       --(human says "resolved")→ [Comms: write postmortem] → [end]
+[Await]       --(reply contains "?")→ [Await] (LOOP, awaits next reply)
+[Await]       --(reply contains "resolved")→ [Comms: write postmortem] → [end]
 ```
 
 ### 2 — Scheduled Daily Health Report *(schedule + single-prompt reporting)*
 
 ```
-[NOC Monitor: scheduled scan] → [Comms: compile_health_report("24h")] → [send_telegram digest] → [end]
+[NOC Monitor: scheduled scan] → [Comms: compile_health_report("24h") + broadcast_ops] → [end]
 ```
 
-### 3 — Merchant Payment Failure Triage *(Telegram intake + HITL escalation)*
+### 3 — Incident Brief Review *(writer ↔ critic feedback loop)*
 
 ```
-[Payment Triage] --(FAQ)→ [Merchant Responder]
-[Payment Triage] --(PAYMENT_ISSUE)→ [Payment Investigator] --(NORMAL_IMPACT)→ [Merchant Responder]
-[Payment Triage] --(ESCALATE)→ [Ops Escalation] (wait_for_input=true)
-[Payment Investigator] --(HIGH_IMPACT)→ [Ops Escalation]
-```
-
-### 4 — Provider Incident Brief *(writer/critic loop)*
-
-```
-[Provider Monitor] → [Incident Writer] → [Incident Critic]
-[Incident Critic]  --(APPROVED)→ [Incident Publisher]
-[Incident Critic]  --(REVISE)→ [Incident Writer] (LOOP)
+[Incident Writer] → [Incident Critic]
+[Incident Critic] --(REVISE)→ [Incident Writer]            (LOOP, bounded by max_iters)
+[Incident Critic] --(APPROVED)→ [Comms: broadcast brief] → [end]
 ```
 
 ---
@@ -175,7 +182,7 @@ Four templates ship out of the box. Run `make seed` to load them.
 ## How to add a new workflow template
 
 1. Open `backend/app/seeds/run.py`.
-2. Ensure the agents you need are in `SEED_AGENTS` (or `NOC_MONITOR_SEED` / `COMMS_SEED`).
+2. Ensure the agents you need have a `*_SEED` dict and are listed in the `seed()` agent loop (`[NOC_MONITOR_SEED, COMMS_SEED, INCIDENT_WRITER_SEED, INCIDENT_CRITIC_SEED]`).
 3. Add a new `_my_template_graph(agent_ids)` function returning:
    ```python
    {
@@ -235,21 +242,21 @@ Four templates ship out of the box. Run `make seed` to load them.
 make test
 ```
 
-Covers all five required critical paths:
+Covers the three required critical paths (agent creation, workflow execution, message delivery) plus guardrails and broadcast:
 
-| Test | File | What it proves |
+| Path | File | What it proves |
 |---|---|---|
-| `test_agent_crud` | `test_agents_api.py` | Create/read/update/delete, all 12+ config fields round-trip |
-| `test_workflow_execution` | `test_workflow_exec.py` | Linear, conditional, loop, feedback, HITL, cancel via Temporal time-skipping |
-| `test_message_delivery` | `test_messaging.py` | Persist+publish, inbound Telegram→new run, inbound→signal active run |
-| `test_guardrail_cost_cap` | `test_guardrails.py` | `max_cost_usd` exceeded → `CostCapExceeded` raised in activity |
-| `test_telegram_inbound` | `test_messaging.py` | Mock update creates `channel_messages` row + routes to agent |
+| Agent creation | `test_agents_api.py` | `test_create_round_trip` / `test_update` / `test_delete` — CRUD with all config fields; unknown tools + bad model strings rejected |
+| Workflow execution | `test_workflow_exec.py` | `test_linear_a_to_b`, `test_conditional_branch`, `test_feedback_loop_then_exit`, `test_inbound_signal_unblocks_wait_node`, `test_cancel_run` — via Temporal time-skipping |
+| Message delivery | `test_messaging.py` | `test_persist_message_writes_and_publishes`; `/start` pairs (`test_telegram_start_pairs_ops_staff`), `/stop` unpairs, a reply routes to the active run (`test_telegram_inbound_routes_to_active_run`) |
+| Broadcast | `test_tools.py` | `test_broadcast_ops_fans_out_to_active_staff` — one outbound `Message` per active member; soft error when none paired |
+| Guardrails | `test_guardrails.py` | `test_guardrail_cost_cap_in_activity` + Pydantic AI output-validator retry/exhaust |
 
 ---
 
 ## Configurable agent dimensions (12+)
 
-Each agent row exposes: **name**, **role**, **system_prompt**, **model**, **temperature**, **tools**, **channels**, **schedule**, **memory_enabled**, **guardrails**, **skills**, **interaction_rules** = 12 dimensions, all editable in the agent drawer UI.
+Each agent row exposes 12 dimensions: **name**, **role**, **system_prompt**, **model**, **temperature**, **tools**, **channels**, **schedule**, **memory_enabled**, **guardrails**, **interaction_rules** — all editable in the agent drawer UI — plus **skills**, which is stored on the model and settable via the API.
 
 ---
 

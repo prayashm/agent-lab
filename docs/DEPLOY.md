@@ -67,6 +67,9 @@ Set variables **before triggering the build**:
 |---|---|
 | `NEXT_PUBLIC_API_BASE` | `https://<backend-railway-url>` (no trailing slash) |
 | `NEXT_PUBLIC_WS_BASE` | `wss://<backend-railway-url>` |
+| `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | Optional PostHog project token for browser analytics/session replay |
+| `NEXT_PUBLIC_POSTHOG_HOST` | Optional PostHog host, e.g. `https://us.i.posthog.com` |
+| `NEXT_PUBLIC_POSTHOG_DISABLE_SESSION_REPLAY` | Optional kill switch; set to `true` to disable replay while keeping analytics |
 
 Then trigger a deploy (push a commit or click **Deploy** in the dashboard). Railway uses `web/nixpacks.toml` for build + start.
 

@@ -1,0 +1,17 @@
+import posthog from "posthog-js";
+
+const projectToken = process.env.NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN;
+
+if (projectToken) {
+  posthog.init(projectToken, {
+    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST ?? "https://us.i.posthog.com",
+    defaults: "2026-01-30",
+    capture_pageview: "history_change",
+    disable_session_recording: process.env.NEXT_PUBLIC_POSTHOG_DISABLE_SESSION_REPLAY === "true",
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    session_recording: {
+      maskAllInputs: true,
+    },
+  });
+}

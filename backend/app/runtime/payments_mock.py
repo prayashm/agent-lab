@@ -311,9 +311,20 @@ _PSP_WINDOWS: dict[str, dict[str, Any]] = {
 
 
 def psp_health_list() -> list[dict[str, Any]]:
-    """Return [{psp, approval_rate, status}] for all PSPs."""
+    """Return [{psp, approval_rate, baseline_rate, status, volume_last_5m, degraded_since}].
+
+    The baseline_rate is what the NOC Monitor compares the current approval_rate
+    against to decide whether a >20% drop (anomaly) has occurred.
+    """
     return [
-        {"psp": p["psp"], "approval_rate": p["approval_rate"], "status": p["status"]}
+        {
+            "psp": p["psp"],
+            "approval_rate": p["approval_rate"],
+            "baseline_rate": p["baseline_rate"],
+            "status": p["status"],
+            "volume_last_5m": p["volume_last_5m"],
+            "degraded_since": p["degraded_since"],
+        }
         for p in PSP_HEALTH
     ]
 

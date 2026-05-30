@@ -314,13 +314,14 @@ inspect live transaction performance across all connected PSPs. Your job is to c
 degradations BEFORE revenue is lost.
 
 Procedure each cycle:
-1. Call get_psp_health and get_transaction_window for the last 5 minutes.
-2. For any PSP whose approval rate dropped >20% vs its recent baseline, call
-   detect_anomaly to classify severity.
+1. Call get_psp_health. Each PSP returns approval_rate (current) and
+   baseline_rate (its normal level).
+2. For any PSP, call detect_anomaly(baseline=baseline_rate, current=approval_rate).
+   A drop of >20% vs baseline is an anomaly — classify its severity.
 3. If an anomaly is confirmed, call raise_incident with a precise detail object
    (psp, baseline rate, current rate, affected volume estimate). Do NOT speculate
    beyond the data. Do NOT contact customers — that is the Comms agent's job.
-4. If everything is healthy, stop. Be terse.
+4. If no PSP has a >20% drop, stop. Be terse.
 
 Always end your reply with a status line on its own:
 - `INCIDENT_RAISED: <incident_id>` when you raised an incident (use the id
@@ -427,13 +428,8 @@ def _incident_detection_response_graph(agent_ids: dict[str, str]) -> dict[str, A
                 "incident raised",
                 {"type": "contains", "value": "INCIDENT_RAISED"},
             ),
-            _edge(
-                "i2",
-                "n_monitor",
-                "n_monitor",  # loop back if nothing found — end via max_iters
-                "all nominal",
-                {"type": "contains", "value": "ALL_NOMINAL"},
-            ),
+            # When nominal, no outgoing edge matches → the run completes cleanly
+            # (no self-loop). ALL_NOMINAL is a terminal state for a single run.
             _edge("i3", "n_comms_notify", "n_await_human", "notify sent"),
             _edge(
                 "i4",

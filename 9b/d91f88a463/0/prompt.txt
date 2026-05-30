@@ -15,7 +15,3 @@ main and push
 ---
 
 yeah, I want to de-clutter
-
----
-
-yes please

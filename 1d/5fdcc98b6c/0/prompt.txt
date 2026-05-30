@@ -19,7 +19,3 @@ yeah, I want to de-clutter
 ---
 
 yes please
-
----
-
-reset welcome banner still doesn't work - can you show a count down on top right, before showing the welcome banner?

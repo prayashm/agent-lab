@@ -1,0 +1,330 @@
+Can you implement:
+
+# Build Spec — AI Agent Orchestration Platform (Yuno Challenge)
+
+> **Audience:** the coding agent. This is an executable build brief. Follow the milestones in order; each ends in a runnable, demoable state. Do not skip the persistence or messaging layers — they are graded.
+> 
+> **What we’re building:** a platform to create/configure AI agents and wire them into collaborative workflows on a real runtime. The flagship demo is a **two-agent payment-ops loop** modeled on Yuno’s own NOC + Reporting functions: a **Monitor agent** detects payment anomalies in a transaction stream, then hands off **asynchronously** to a **Comms agent** that summarizes the incident, posts it to a human over Telegram, and answers follow-up questions.
+
+-----
+
+## 0. Why this design (for the README — keep this reasoning)
+
+- **Domain grounding:** Yuno hires a 24/7 Technical Support / NOC team to “proactively identify and address potential incidents before they escalate” and provide L1/L2 support, plus GTM/ops analysts who compile reports. Our two agents automate exactly that loop, mirroring Yuno’s own *Payments Concierge* (ops monitoring) and *NOVA* (customer comms) products. This is the “we understand your business” signal for the live review.
+- **Runtime = LangGraph:** native conditional edges + cycles (feedback loops), built-in checkpointer for persisted state, async-first. Justify in README vs. CrewAI/AutoGen (weaker loop/condition modeling) and openclaw (less control over the graph).
+- **Async agent comms:** agents do **not** call each other directly. They publish to a Postgres-backed **message bus** and are triggered off it. This satisfies “communicate asynchronously” + “message history persisted and visible in the UI” with one mechanism.
+
+-----
+
+## 1. Tech stack (fixed — do not substitute without flagging)
+
+|Layer              |Choice                                                 |Notes                                                 |
+|-------------------|-------------------------------------------------------|------------------------------------------------------|
+|Agent runtime      |**LangGraph** (Python)                                 |graphs, conditional edges, cycles, checkpointing      |
+|Backend/API        |**FastAPI** (Python)                                   |same language as runtime; serves REST + WebSocket     |
+|Frontend           |**React + Vite + TypeScript + Tailwind**               |                                                      |
+|Workflow builder UI|**React Flow** (`@xyflow/react`)                       |node/edge canvas with conditions + loops              |
+|Persistence        |**PostgreSQL 16**                                      |app data + LangGraph checkpoints                      |
+|Messaging channel  |**Telegram Bot API** (long-polling)                    |no tunnel needed locally; abstract behind an interface|
+|LLM                |**Anthropic Claude** (`claude-sonnet` class), pluggable|key via `.env`                                        |
+|Realtime to UI     |**WebSocket** (FastAPI)                                |live logs, inter-agent messages, token/cost           |
+|Orchestration      |**docker-compose**                                     |single setup command                                  |
+|Tests              |**pytest** (backend), **Vitest** (frontend)            |                                                      |
+
+**Single setup command (must work):**
+
+```bash
+cp .env.example .env   # user pastes ANTHROPIC_API_KEY + TELEGRAM_BOT_TOKEN
+docker compose up      # boots postgres, api, worker, web
+```
+
+-----
+
+## 2. Architecture (clean 3-layer separation — graded under “code quality”)
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  UI LAYER  (React)                                        │
+│  Agent CRUD · Workflow builder (React Flow) ·             │
+│  Live Monitor (logs, inter-agent msgs, token/cost)        │
+└───────────────▲───────────────────────▲──────────────────┘
+                │ REST                   │ WebSocket
+┌───────────────┴───────────────────────┴──────────────────┐
+│  API LAYER  (FastAPI)                                     │
+│  /agents /workflows /runs /messages /channels  + ws/live  │
+└───────────────▲───────────────────────▲──────────────────┘
+                │                        │
+┌───────────────┴──────────┐  ┌──────────┴────────────────┐
+│  RUNTIME LAYER            │  │  CHANNEL LAYER             │
+│  LangGraph engine         │  │  TelegramChannel          │
+│  · agent node factory     │  │  (implements Channel ABC) │
+│  · tool registry          │  │  inbound→bus, bus→outbound│
+│  · message-bus pub/sub    │  └──────────┬────────────────┘
+│  · cost/token callbacks   │             │
+└───────────────▲───────────┘             │
+                │                          │
+┌───────────────┴──────────────────────────┴───────────────┐
+│  DATA LAYER  (Postgres)                                   │
+│  agents · workflows · runs · agent_messages (bus) ·       │
+│  channel_messages · incidents · langgraph_checkpoints     │
+└───────────────────────────────────────────────────────────┘
+```
+
+**Hard rule:** the runtime never imports from the API/UI layer; the channel layer talks to the runtime only through the message bus + repository interfaces. Keep `runtime/`, `channels/`, `api/`, `data/` as separate packages.
+
+-----
+
+## 3. Data model
+
+```sql
+-- agents: every configurable dimension is a column/JSON field
+CREATE TABLE agents (
+  id              UUID PRIMARY KEY,
+  name            TEXT NOT NULL,
+  role            TEXT NOT NULL,              -- e.g. "NOC Monitor"
+  system_prompt   TEXT NOT NULL,
+  model           TEXT NOT NULL,              -- "claude-sonnet-..."
+  temperature     REAL DEFAULT 0.3,
+  tools           JSONB DEFAULT '[]',         -- list of tool names from registry
+  channels        JSONB DEFAULT '[]',         -- ["telegram"]
+  schedule        JSONB,                      -- {cron|interval, enabled}
+  memory          JSONB,                      -- {enabled, window, summarize}
+  skills          JSONB DEFAULT '[]',         -- named skill snippets appended to prompt
+  interaction_rules JSONB,                    -- {can_message:[agent_ids], handoff_policy}
+  guardrails      JSONB,                      -- {max_tokens, max_cost_usd, rate_limit_per_min, allowed_tools, escalate_to_human}
+  created_at      TIMESTAMPTZ DEFAULT now(),
+  updated_at      TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE workflows (
+  id          UUID PRIMARY KEY,
+  name        TEXT NOT NULL,
+  graph       JSONB NOT NULL,   -- nodes[], edges[] (with condition expressions), entrypoint
+  template_of TEXT,             -- null, or template id this was cloned from
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+CREATE TABLE runs (
+  id          UUID PRIMARY KEY,
+  workflow_id UUID REFERENCES workflows(id),
+  status      TEXT,             -- running|completed|failed
+  started_at  TIMESTAMPTZ DEFAULT now(),
+  ended_at    TIMESTAMPTZ,
+  total_tokens INT DEFAULT 0,
+  total_cost_usd NUMERIC DEFAULT 0
+);
+
+-- THE ASYNC BUS: agent-to-agent messages
+CREATE TABLE agent_messages (
+  id          UUID PRIMARY KEY,
+  run_id      UUID REFERENCES runs(id),
+  from_agent  UUID,
+  to_agent    UUID,             -- null = broadcast
+  topic       TEXT,             -- "incident.raised", "report.requested"
+  payload     JSONB,
+  status      TEXT DEFAULT 'pending',  -- pending|delivered|consumed
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- human <-> agent over external channel
+CREATE TABLE channel_messages (
+  id          UUID PRIMARY KEY,
+  channel     TEXT,             -- "telegram"
+  external_id TEXT,             -- chat id
+  direction   TEXT,             -- inbound|outbound
+  agent_id    UUID,
+  text        TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+
+-- domain object for the demo
+CREATE TABLE incidents (
+  id          UUID PRIMARY KEY,
+  run_id      UUID,
+  psp         TEXT,
+  metric      TEXT,             -- "approval_rate"
+  severity    TEXT,             -- low|medium|high
+  detail      JSONB,
+  postmortem  TEXT,
+  created_at  TIMESTAMPTZ DEFAULT now()
+);
+```
+
+`langgraph_checkpoints` is managed by LangGraph’s `PostgresSaver` — just point it at the same DB.
+
+-----
+
+## 4. The runtime
+
+### 4.1 Agent node factory
+
+A single function turns an `agents` row into a LangGraph node:
+
+1. Compose the prompt: `system_prompt` + appended `skills` + memory window (last N messages if `memory.enabled`).
+1. Bind only the tools listed in `agents.tools` **and** allowed by `guardrails.allowed_tools`.
+1. Wrap the LLM call with a callback that accumulates tokens + cost onto the current `run` and emits a `log` event over WebSocket.
+1. Enforce guardrails: stop if `max_tokens`/`max_cost_usd` exceeded; on breach, publish `topic="escalate.human"` to the bus if `guardrails.escalate_to_human`.
+
+### 4.2 Async message bus (the core of “agents communicate asynchronously”)
+
+- An agent “sends” by inserting into `agent_messages` (status `pending`).
+- A lightweight **worker loop** (separate container `worker`) polls `agent_messages` for `pending` rows whose `to_agent` has a workflow edge subscribed to that `topic`, marks them `delivered`, and triggers the target node with the payload as input.
+- Every insert is also pushed to the UI over WebSocket so the Monitor view shows inter-agent traffic live.
+
+### 4.3 Tool registry
+
+Tools are plain Python functions registered by name; agents reference them by string. Ship these for the demo (back them with a seeded/simulated transaction table so it runs fully local):
+
+```python
+# Monitor agent tools
+get_transaction_window(psp: str|None, minutes: int) -> {count, approved, declined, approval_rate}
+get_psp_health() -> [{psp, approval_rate, status}]      # status: healthy|degraded|down
+detect_anomaly(baseline: float, current: float, drop_pct: float) -> {is_anomaly, severity}
+raise_incident(psp: str, metric: str, severity: str, detail: dict) -> incident_id   # writes incidents + publishes topic "incident.raised"
+
+# Comms/Reporting agent tools
+get_incident(incident_id: str) -> incident
+draft_client_update(incident: dict, audience: str) -> str        # "ops" | "executive"
+write_postmortem(incident_id: str, text: str) -> None
+send_telegram(chat_id: str, text: str) -> None                   # via Channel layer
+compile_health_report(period: str) -> str                        # for scheduled template
+```
+
+Keep the transaction simulator deterministic-with-jitter so the demo reliably produces one anomaly (e.g., a scripted “PSP_B approval rate drops from 92% → 61% at minute 2”).
+
+-----
+
+## 5. The two demo agents (seed these on first boot)
+
+### Agent A — “NOC Monitor”
+
+- **role:** `Payment Operations Monitor`
+- **model/temp:** sonnet / 0.2
+- **tools:** `get_transaction_window`, `get_psp_health`, `detect_anomaly`, `raise_incident`
+- **schedule:** interval every 60s (enabled)
+- **memory:** enabled, window 10, summarize true
+- **interaction_rules:** `can_message: [Comms agent]`, `handoff_policy: "on_incident"`
+- **guardrails:** `max_cost_usd: 0.50/run`, `rate_limit_per_min: 10`, `escalate_to_human: true`
+- **system_prompt:**
+
+```
+You are the NOC Monitor for a global payment orchestration platform. Every cycle you
+inspect live transaction performance across all connected PSPs. Your job is to catch
+degradations BEFORE revenue is lost.
+
+Procedure each cycle:
+1. Call get_psp_health and get_transaction_window for the last 5 minutes.
+2. For any PSP whose approval rate dropped >20% vs its recent baseline, call
+   detect_anomaly to classify severity.
+3. If an anomaly is confirmed, call raise_incident with a precise detail object
+   (psp, baseline rate, current rate, affected volume estimate). Do NOT speculate
+   beyond the data. Do NOT contact customers — that is the Comms agent's job.
+4. If everything is healthy, state "all PSPs nominal" and stop. Be terse.
+
+Never fabricate metrics. If a tool fails, report the failure rather than guessing.
+```
+
+### Agent B — “Comms & Reporting”
+
+- **role:** `Incident Comms & Reporting`
+- **model/temp:** sonnet / 0.4
+- **tools:** `get_incident`, `draft_client_update`, `write_postmortem`, `send_telegram`, `compile_health_report`
+- **channels:** `["telegram"]`
+- **memory:** enabled, window 20
+- **interaction_rules:** subscribes to topics `incident.raised`, `report.requested`; can receive human messages from Telegram
+- **guardrails:** `max_cost_usd: 0.50`, `allowed_tools` excludes any write to PSP config (read/communicate only)
+- **system_prompt:**
+
+```
+You are the Comms & Reporting agent for a payment operations team. You are triggered
+when the NOC Monitor raises an incident, or when a human messages you on Telegram.
+
+On an incident.raised event:
+1. Call get_incident to load full detail.
+2. Call draft_client_update(audience="ops") for a clear, calm, factual status note:
+   what's degraded, since when, estimated impact, and that the team is on it.
+3. send_telegram the note to the on-call human.
+4. Call write_postmortem with a short structured entry (timeline, suspected cause,
+   recommended next action). Recommend — never apply — routing changes.
+
+When a human replies on Telegram, answer their follow-up using incident context and
+your tools. Keep messages chat-sized. Localize tone to the user. If asked something
+outside payment ops, say so politely.
+```
+
+### The human
+
+Reachable through Telegram. Messages land in `channel_messages` (inbound) → bus topic `human.message` → routed to Agent B. Replies go outbound. This is the graded “live conversation with an agent through the messaging channel.”
+
+-----
+
+## 6. Workflow templates (ship ≥2, required)
+
+**Template 1 — “Incident Detection & Response” (shows conditions + feedback loop)**
+
+```
+[Monitor] --(condition: incident_raised == true)--> [Comms: notify human]
+[Monitor] --(condition: incident_raised == false)--> [end]
+[Comms] --> [await human reply]
+[await human reply] --(human asks follow-up)--> [Comms] (LOOP back)
+[await human reply] --(human says "resolved")--> [Comms: write final postmortem] --> [end]
+```
+
+**Template 2 — “Scheduled Daily Health Report” (shows schedule + single-prompt reporting)**
+
+```
+[Monitor: scheduled scan] --> [Comms: compile_health_report("24h")] --> [send_telegram digest] --> [end]
+```
+
+Templates are stored as `workflows` rows with `template_of` set; “Use template” clones the graph into an editable workflow.
+
+-----
+
+## 7. UI requirements (graded 20% — make it clean, not fancy)
+
+1. **Agents page:** table + create/edit drawer exposing **every** configurable dimension from §3 (this drives the “configurable dimensions per agent” impact metric — count them: name, role, prompt, model, temperature, tools, channels, schedule, memory, skills, interaction rules, guardrails = 12+). Validate JSON fields.
+1. **Workflow builder:** React Flow canvas. Nodes = agents; edges carry a `condition` expression; allow an edge back to a previous node (loop). Save → `workflows.graph`. “Load template” button.
+1. **Live Monitor:** WebSocket-driven, three live panes — (a) run logs per agent, (b) inter-agent message bus feed, (c) running token + cost counter per run/agent. Plus a persisted **message history** view (query `agent_messages` + `channel_messages`).
+1. **Run controls:** start/stop a workflow; see run status.
+
+-----
+
+## 8. Build order (milestones — each must run)
+
+1. **M1 — Skeleton + compose:** Postgres, FastAPI health route, React shell, `docker compose up` works. Migrations create §3 tables.
+1. **M2 — Agent CRUD:** API + UI for full agent config. Seed Agents A & B.
+1. **M3 — Runtime + tools + simulator:** LangGraph node factory, tool registry, deterministic transaction simulator, cost callbacks. Run Agent A once via API and see it raise an incident.
+1. **M4 — Async bus + worker:** `agent_messages`, worker loop, A → B handoff end-to-end (no UI yet). Persist everything.
+1. **M5 — Telegram channel:** Channel ABC + TelegramChannel (long-poll). Human ↔ Agent B conversation works.
+1. **M6 — Workflow engine + builder UI:** execute a saved graph with conditions + the feedback loop; React Flow editor; 2 templates.
+1. **M7 — Live Monitor UI:** WebSocket logs, bus feed, token/cost, history view.
+1. **M8 — Tests + README + demo recording.**
+
+-----
+
+## 9. Tests (required — critical paths)
+
+- `test_agent_crud` — create/read/update/delete an agent; config round-trips through DB.
+- `test_workflow_execution` — load Template 1, run it against the simulator, assert an incident row is created and a `delivered` bus message reaches Agent B.
+- `test_message_delivery` — publish to bus → worker delivers → target node consumes; assert async (Agent A is not blocked on Agent B).
+- `test_guardrail_cost_cap` — agent stops + escalates when `max_cost_usd` exceeded.
+- `test_telegram_inbound` — mock inbound update creates a `channel_messages` row and routes to Agent B.
+
+-----
+
+## 10. README must contain (graded 10%)
+
+- Architecture diagram (reuse §2).
+- Runtime justification (§0).
+- Single-command setup + the two `.env` keys.
+- “How to add a new workflow template” → add a `workflows` row with `template_of`, document the graph JSON shape.
+- “How to add a new messaging channel” → implement the `Channel` ABC (`start()`, `send(chat_id, text)`, inbound→bus), register it, add to an agent’s `channels`.
+- Link to the demo recording showing: create/configure an agent → build/run the workflow → Monitor detects the seeded PSP drop → Comms posts to Telegram → human replies live → agent answers.
+
+-----
+
+## 11. Out of scope (say so explicitly, don’t gold-plate)
+
+Real PSP integrations (simulator only), WhatsApp/Slack (Telegram only; abstracted for easy add), auth/multi-tenant, production hardening. Focus budget on a flawless end-to-end demo.
+
+And save the UX brainstorming to a UX.md

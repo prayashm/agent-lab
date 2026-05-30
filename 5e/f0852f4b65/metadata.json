@@ -17,31 +17,13 @@
       "transcript": "/5e/f0852f4b65/0/full.jsonl",
       "content_hash": "/5e/f0852f4b65/0/content_hash.txt",
       "prompt": "/5e/f0852f4b65/0/prompt.txt"
-    },
-    {
-      "metadata": "/5e/f0852f4b65/1/metadata.json",
-      "transcript": "/5e/f0852f4b65/1/full.jsonl",
-      "content_hash": "/5e/f0852f4b65/1/content_hash.txt",
-      "prompt": "/5e/f0852f4b65/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 189504,
-    "cache_creation_tokens": 340262,
-    "cache_read_tokens": 15264978,
-    "output_tokens": 59277,
-    "api_call_count": 145
-  },
-  "combined_attribution": {
-    "calculated_at": "2026-05-30T19:57:49.453455Z",
-    "agent_lines": 324,
-    "agent_removed": 2,
-    "human_added": 0,
-    "human_modified": 0,
-    "human_removed": 0,
-    "total_committed": 324,
-    "total_lines_changed": 326,
-    "agent_percentage": 100,
-    "metric_version": 2
+    "input_tokens": 160994,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2189824,
+    "output_tokens": 8565,
+    "api_call_count": 36
   }
 }

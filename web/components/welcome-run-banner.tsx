@@ -6,8 +6,8 @@ import { X } from "lucide-react";
 import { api, type Workflow } from "@/lib/api";
 
 const DEMO_INPUT =
-  "Stripe degradation reported — Pix transactions failing for enterprise merchants in Brazil " +
-  "for the past 30 minutes. 3 merchants escalated. Investigate and prepare an incident brief.";
+  "Scan all connected PSPs for approval-rate anomalies and raise an incident if any " +
+  "provider has degraded beyond its baseline.";
 
 const COUNTDOWN_FROM = 5;
 
@@ -45,7 +45,7 @@ export function WelcomeRunBanner() {
       try {
         const workflows = await api.listWorkflows();
         const template = workflows.find(
-          (w: Workflow) => w.is_template && w.name === "Provider Incident Brief"
+          (w: Workflow) => w.is_template && w.name === "Incident Detection & Response"
         );
         if (!template) { setPhase("dismissed"); return; }
         const run = await api.startRun(template.id, DEMO_INPUT);

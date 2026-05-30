@@ -3,7 +3,7 @@
   "checkpoint_id": "801590a2ea18",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 2,
+  "checkpoints_count": 4,
   "files_touched": [
     "backend/app/temporal_app/activities.py"
   ],
@@ -13,13 +13,19 @@
       "transcript": "/80/1590a2ea18/0/full.jsonl",
       "content_hash": "/80/1590a2ea18/0/content_hash.txt",
       "prompt": "/80/1590a2ea18/0/prompt.txt"
+    },
+    {
+      "metadata": "/80/1590a2ea18/1/metadata.json",
+      "transcript": "/80/1590a2ea18/1/full.jsonl",
+      "content_hash": "/80/1590a2ea18/1/content_hash.txt",
+      "prompt": ""
     }
   ],
   "token_usage": {
-    "input_tokens": 84,
-    "cache_creation_tokens": 238729,
-    "cache_read_tokens": 5037583,
-    "output_tokens": 19359,
-    "api_call_count": 66
+    "input_tokens": 124,
+    "cache_creation_tokens": 294989,
+    "cache_read_tokens": 8537830,
+    "output_tokens": 32265,
+    "api_call_count": 102
   }
 }

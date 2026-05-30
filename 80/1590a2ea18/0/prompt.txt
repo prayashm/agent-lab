@@ -23,3 +23,7 @@ yes please
 ---
 
 reset welcome banner still doesn't work - can you show a count down on top right, before showing the welcome banner?
+
+---
+
+the responses to telegram messages don't land up in telegram

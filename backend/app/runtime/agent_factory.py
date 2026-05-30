@@ -35,6 +35,7 @@ class AgentDeps:
     run_id: str
     agent_id: str
     agent_name: str
+    chat_id: str | None = None  # Telegram chat_id of the run's initiator, if any
 
 
 # Models are expensive to construct repeatedly; memoize per (model_string).
@@ -117,11 +118,12 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
     if "send_telegram" in allow:
 
         @agent.tool
-        async def send_telegram(
-            ctx: RunContext[AgentDeps], chat_id: str, text: str
-        ) -> dict[str, Any]:
-            """Send a Telegram message to chat_id."""
-            return await tool_impls.send_telegram(chat_id, text)
+        async def send_telegram(ctx: RunContext[AgentDeps], text: str) -> dict[str, Any]:
+            """Send a Telegram message back to the user who started this run."""
+            cid = ctx.deps.chat_id
+            if not cid:
+                return {"ok": False, "error": "no_chat_id", "message_id": None}
+            return await tool_impls.send_telegram(cid, text)
 
     if "workspace_read" in allow:
 

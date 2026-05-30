@@ -6,8 +6,7 @@ Activities can do I/O, network calls, DB writes. Workflow code calls them via
 
 from __future__ import annotations
 
-import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import select
@@ -19,12 +18,13 @@ from app.db.session import session_scope
 from app.runtime.agent_factory import AgentDeps, build_agent
 from app.runtime.cost import estimate_cost, extract_usage
 from app.runtime.guardrails import CostCapExceeded, GuardrailViolation, check_cost_cap
+from app.runtime.posthog_client import get_posthog
 from app.runtime.tools import send_telegram as send_telegram_impl
 from app.temporal_app.events import get_event_bus
 
 
 def _iso(dt: datetime) -> str:
-    return dt.replace(tzinfo=dt.tzinfo or timezone.utc).isoformat()
+    return dt.replace(tzinfo=dt.tzinfo or UTC).isoformat()
 
 
 @activity.defn
@@ -114,16 +114,26 @@ async def update_run_status(
         if error is not None:
             run.error = error
         if status in {"completed", "failed", "cancelled"}:
-            run.finished_at = datetime.now(timezone.utc)
+            run.finished_at = datetime.now(UTC)
     await get_event_bus().publish(
         f"run:{run_id}",
         {
             "kind": "run_status",
             "run_id": run_id,
             "payload": {"status": status, "error": error},
-            "created_at": datetime.now(timezone.utc).isoformat(),
+            "created_at": datetime.now(UTC).isoformat(),
         },
     )
+    if status in {"completed", "failed"}:
+        ph = get_posthog()
+        if ph:
+            from app.config import get_settings as _gs
+            event_name = "run_completed" if status == "completed" else "run_failed"
+            ph.capture(
+                _gs().posthog_distinct_id,
+                event_name,
+                {"run_id": run_id, "has_error": error is not None},
+            )
 
 
 @activity.defn
@@ -152,10 +162,14 @@ async def run_agent_step(
         row = (
             await s.execute(select(AgentModel).where(AgentModel.id == agent_id))
         ).scalar_one_or_none()
+        run_row = (
+            await s.execute(select(Run).where(Run.id == run_id))
+        ).scalar_one_or_none()
     if row is None:
         raise ValueError(f"Agent not found: {agent_id}")
 
-    deps = AgentDeps(run_id=run_id, agent_id=row.id, agent_name=row.name)
+    chat_id: str | None = (run_row.input or {}).get("chat_id") if run_row else None
+    deps = AgentDeps(run_id=run_id, agent_id=row.id, agent_name=row.name, chat_id=chat_id)
     pyd_agent = build_agent(row)
 
     # Compose conversation: prior history (if any) + user prompt.
@@ -172,6 +186,13 @@ async def run_agent_step(
         result = await pyd_agent.run(full_prompt, deps=deps)
     except GuardrailViolation as e:
         await persist_event(run_id, agent_id, "guardrail_failed", {"error": str(e)})
+        ph = get_posthog()
+        if ph:
+            ph.capture(
+                "system",
+                "guardrail_triggered",
+                {"run_id": run_id, "agent_id": agent_id, "guardrail_type": "output_validation"},
+            )
         raise
     except Exception as e:  # noqa: BLE001
         # Surface model errors as events; re-raise so Temporal can retry/fail.
@@ -205,6 +226,13 @@ async def run_agent_step(
         check_cost_cap(list(row.guardrails or []), cost)
     except CostCapExceeded as e:
         await persist_event(run_id, agent_id, "guardrail_failed", {"error": str(e), "type": "CostCapExceeded"})
+        ph = get_posthog()
+        if ph:
+            ph.capture(
+                "system",
+                "guardrail_triggered",
+                {"run_id": run_id, "agent_id": agent_id, "guardrail_type": "cost_cap_exceeded"},
+            )
         raise
 
     async with session_scope() as s:
@@ -234,6 +262,20 @@ async def run_agent_step(
             "cost_usd": cost,
         },
     )
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "system",
+            "agent_step_completed",
+            {
+                "run_id": run_id,
+                "agent_id": agent_id,
+                "model": row.model,
+                "total_tokens": t,
+                "cost_usd": cost,
+                "tool_call_count": len(tool_calls),
+            },
+        )
     return {
         "output": output_text,
         "tool_calls": tool_calls,

@@ -268,3 +268,80 @@ def summarize_transactions(transactions: list[dict[str, Any]]) -> dict[str, Any]
         "success_rate": round(succeeded / total, 4) if total else 0,
         "failure_codes": dict(failure_codes.most_common()),
     }
+
+
+# ---------------------------------------------------------------------------
+# PSP-level health data for NOC Monitor tools
+# PSP_B has a scripted anomaly: approval rate dropped from 92% → 61%
+# ---------------------------------------------------------------------------
+
+PSP_HEALTH: list[dict[str, Any]] = [
+    {
+        "psp": "PSP_A",
+        "approval_rate": 91.4,
+        "baseline_rate": 91.0,
+        "status": "healthy",
+        "volume_last_5m": 342,
+        "degraded_since": None,
+    },
+    {
+        "psp": "PSP_B",
+        "approval_rate": 61.2,
+        "baseline_rate": 92.0,
+        "status": "degraded",
+        "volume_last_5m": 287,
+        "degraded_since": "2026-05-28T10:02:00Z",
+    },
+    {
+        "psp": "PSP_C",
+        "approval_rate": 88.7,
+        "baseline_rate": 88.0,
+        "status": "healthy",
+        "volume_last_5m": 198,
+        "degraded_since": None,
+    },
+]
+
+# Simulated transaction windows keyed by (psp, minutes_bucket)
+_PSP_WINDOWS: dict[str, dict[str, Any]] = {
+    "PSP_A": {"count": 342, "approved": 313, "declined": 29, "approval_rate": 91.4},
+    "PSP_B": {"count": 287, "approved": 176, "declined": 111, "approval_rate": 61.2},
+    "PSP_C": {"count": 198, "approved": 176, "declined": 22, "approval_rate": 88.7},
+}
+
+
+def psp_health_list() -> list[dict[str, Any]]:
+    """Return [{psp, approval_rate, status}] for all PSPs."""
+    return [
+        {"psp": p["psp"], "approval_rate": p["approval_rate"], "status": p["status"]}
+        for p in PSP_HEALTH
+    ]
+
+
+def transaction_window(psp: str | None, minutes: int = 5) -> dict[str, Any]:
+    """Return transaction stats for a PSP over the last N minutes.
+
+    If psp is None, returns aggregate across all PSPs.
+    """
+    if psp is None:
+        total = sum(w["count"] for w in _PSP_WINDOWS.values())
+        approved = sum(w["approved"] for w in _PSP_WINDOWS.values())
+        declined = total - approved
+        return {
+            "psp": "all",
+            "minutes": minutes,
+            "count": total,
+            "approved": approved,
+            "declined": declined,
+            "approval_rate": round(approved / total * 100, 1) if total else 0,
+        }
+    key = psp.upper()
+    w = _PSP_WINDOWS.get(key, {"count": 0, "approved": 0, "declined": 0, "approval_rate": 0.0})
+    return {
+        "psp": key,
+        "minutes": minutes,
+        "count": w["count"],
+        "approved": w["approved"],
+        "declined": w["declined"],
+        "approval_rate": w["approval_rate"],
+    }

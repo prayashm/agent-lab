@@ -17,7 +17,7 @@ from sqlalchemy import select
 
 from app.config import get_settings
 from app.db.models import Agent as AgentModel
-from app.db.models import MemoryNote
+from app.db.models import AgentMessage, Incident, MemoryNote
 from app.db.session import session_scope
 from app.runtime import payments_mock
 
@@ -315,3 +315,169 @@ async def provider_status(
         "incidents": incidents,
         "recommendation": " ".join(dict.fromkeys(recommendations)),
     }
+
+
+# ---------- NOC Monitor tools (PSP-level anomaly detection) ----------
+
+
+async def get_transaction_window(psp: str | None = None, minutes: int = 5) -> dict[str, Any]:
+    """Return {count, approved, declined, approval_rate} for a PSP over the last N minutes."""
+    return payments_mock.transaction_window(psp, minutes)
+
+
+async def get_psp_health() -> list[dict[str, Any]]:
+    """Return [{psp, approval_rate, status}] for all connected PSPs."""
+    return payments_mock.psp_health_list()
+
+
+async def detect_anomaly(
+    baseline: float, current: float, drop_pct: float = 20.0
+) -> dict[str, Any]:
+    """Return {is_anomaly, severity, drop_pct_actual} given a rate drop threshold."""
+    if baseline <= 0:
+        return {"is_anomaly": False, "severity": None, "drop_pct_actual": 0.0}
+    actual_drop = (baseline - current) / baseline * 100
+    is_anomaly = actual_drop >= drop_pct
+    if not is_anomaly:
+        severity = None
+    elif actual_drop < 15:
+        severity = "low"
+    elif actual_drop < 35:
+        severity = "medium"
+    else:
+        severity = "high"
+    return {"is_anomaly": is_anomaly, "severity": severity, "drop_pct_actual": round(actual_drop, 1)}
+
+
+async def raise_incident(
+    run_id: str,
+    from_agent_id: str,
+    psp: str,
+    metric: str,
+    severity: str,
+    detail: dict[str, Any],
+) -> str:
+    """Create an Incident row and publish topic='incident.raised' to the async bus."""
+    from app.temporal_app.events import get_event_bus
+
+    async with session_scope() as s:
+        incident = Incident(
+            run_id=run_id,
+            psp=psp,
+            metric=metric,
+            severity=severity,
+            detail=detail,
+        )
+        s.add(incident)
+        await s.flush()
+        incident_id = incident.id
+
+        bus_msg = AgentMessage(
+            run_id=run_id,
+            from_agent=from_agent_id,
+            to_agent=None,
+            topic="incident.raised",
+            payload={"incident_id": incident_id, "psp": psp, "severity": severity, **detail},
+            status="pending",
+        )
+        s.add(bus_msg)
+        await s.flush()
+        bus_msg_id = bus_msg.id
+
+    bus = get_event_bus()
+    bus.publish(
+        f"run:{run_id}",
+        {
+            "kind": "agent_message",
+            "topic": "incident.raised",
+            "payload": {
+                "incident_id": incident_id,
+                "bus_msg_id": bus_msg_id,
+                "psp": psp,
+                "severity": severity,
+            },
+        },
+    )
+    return incident_id
+
+
+# ---------- Comms & Reporting agent tools ----------
+
+
+async def get_incident(incident_id: str) -> dict[str, Any]:
+    """Fetch a payment incident by ID."""
+    async with session_scope() as s:
+        row = (
+            await s.execute(select(Incident).where(Incident.id == incident_id))
+        ).scalar_one_or_none()
+    if row is None:
+        return {"ok": False, "error": "incident_not_found"}
+    return {
+        "ok": True,
+        "id": row.id,
+        "psp": row.psp,
+        "metric": row.metric,
+        "severity": row.severity,
+        "detail": row.detail,
+        "postmortem": row.postmortem,
+        "created_at": row.created_at.isoformat(),
+    }
+
+
+async def draft_client_update(incident: dict[str, Any], audience: str = "ops") -> str:
+    """Draft a status update for the given audience ('ops' or 'executive')."""
+    psp = incident.get("psp", "the affected provider")
+    metric = incident.get("metric", "approval_rate")
+    severity = incident.get("severity", "medium")
+    detail = incident.get("detail", {})
+    baseline = detail.get("baseline_rate", incident.get("baseline_rate", "N/A"))
+    current = detail.get("current_rate", incident.get("current_rate", "N/A"))
+    volume = detail.get("affected_volume", detail.get("volume_last_5m", "unknown"))
+
+    if audience == "executive":
+        return (
+            f"[INCIDENT ALERT] {psp} degradation detected. "
+            f"Approval rate: {current}% (baseline: {baseline}%). "
+            f"Severity: {severity.upper()}. Team is investigating and will update in 15 min."
+        )
+    return (
+        f"[OPS ALERT] {psp} {metric} degradation.\n"
+        f"Current: {current}% vs baseline {baseline}%. Severity: {severity}.\n"
+        f"Affected volume: {volume} txns in last 5 min.\n"
+        f"Team is on it. Updates every 15 min or on resolution."
+    )
+
+
+async def write_postmortem(incident_id: str, text: str) -> dict[str, Any]:
+    """Save a postmortem entry to an incident."""
+    async with session_scope() as s:
+        row = (
+            await s.execute(select(Incident).where(Incident.id == incident_id))
+        ).scalar_one_or_none()
+        if row is None:
+            return {"ok": False, "error": "incident_not_found"}
+        row.postmortem = text
+    return {"ok": True, "incident_id": incident_id}
+
+
+async def compile_health_report(period: str = "24h") -> str:
+    """Compile a payment operations health report for the given period."""
+    health = payments_mock.psp_health_list()
+    healthy = [p for p in health if p["status"] == "healthy"]
+    degraded = [p for p in health if p["status"] != "healthy"]
+
+    lines = [
+        f"Payment Operations Health Report ({period})",
+        f"PSPs: {len(health)} total | {len(healthy)} healthy | {len(degraded)} degraded",
+        "",
+    ]
+    for psp in health:
+        marker = "[OK]" if psp["status"] == "healthy" else "[!!]"
+        lines.append(f"  {marker} {psp['psp']}: {psp['approval_rate']}% approval — {psp['status']}")
+
+    if degraded:
+        lines.append(f"\nAction required: {', '.join(p['psp'] for p in degraded)}")
+    else:
+        lines.append("\nAll PSPs operating within normal parameters.")
+
+    return "\n".join(lines)

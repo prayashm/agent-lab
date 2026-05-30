@@ -35,14 +35,15 @@ class Agent(Base):
     role: Mapped[str] = mapped_column(String, default="")
     system_prompt: Mapped[str] = mapped_column(Text, default="")
     model: Mapped[str] = mapped_column(String, default="openrouter/moonshotai/kimi-k2.6")
+    temperature: Mapped[float] = mapped_column(default=0.3, server_default="0.3")
     # Allowlist of tool names from app.runtime.tool_registry
     tools: Mapped[list[str]] = mapped_column(JSON, default=list)
     # E.g. ["telegram"] — channels this agent listens on
     channels: Mapped[list[str]] = mapped_column(JSON, default=list)
-    # Cron expression or null
+    # {cron|interval, enabled} or null
     schedule: Mapped[str | None] = mapped_column(String, nullable=True)
     memory_enabled: Mapped[bool] = mapped_column(default=True)
-    # List of {kind: "max_words"|"forbid_substring"|"regex_must_match", value: ...}
+    # List of {kind: "max_words"|"forbid_substring"|"regex_must_match"|"max_cost_usd", value: ...}
     guardrails: Mapped[list[dict[str, Any]]] = mapped_column(JSON, default=list)
     skills: Mapped[list[str]] = mapped_column(JSON, default=list)
     interaction_rules: Mapped[str] = mapped_column(Text, default="")
@@ -181,4 +182,34 @@ class ChannelBinding(Base):
     # Optional override: pin the run to a specific agent ID. If null, use workflow entry.
     agent_id: Mapped[str | None] = mapped_column(String, nullable=True)
     active_run_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
+
+
+class Incident(Base):
+    """Payment incident raised by the NOC Monitor agent."""
+
+    __tablename__ = "incidents"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    run_id: Mapped[str | None] = mapped_column(String, nullable=True, index=True)
+    psp: Mapped[str] = mapped_column(String, index=True)
+    metric: Mapped[str] = mapped_column(String, default="approval_rate")
+    severity: Mapped[str] = mapped_column(String, default="medium")  # low|medium|high
+    detail: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    postmortem: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
+
+
+class AgentMessage(Base):
+    """Async message bus — agent-to-agent messages persisted for routing and UI visibility."""
+
+    __tablename__ = "agent_messages"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("runs.id"), nullable=True, index=True)
+    from_agent: Mapped[str | None] = mapped_column(String, nullable=True)
+    to_agent: Mapped[str | None] = mapped_column(String, nullable=True)
+    topic: Mapped[str] = mapped_column(String, index=True)  # "incident.raised", "report.requested"
+    payload: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String, default="pending")  # pending|delivered|consumed
     created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())

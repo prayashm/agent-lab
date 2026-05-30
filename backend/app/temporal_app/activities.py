@@ -18,7 +18,7 @@ from app.db.models import Event, Message, Run, TokenUsage
 from app.db.session import session_scope
 from app.runtime.agent_factory import AgentDeps, build_agent
 from app.runtime.cost import estimate_cost, extract_usage
-from app.runtime.guardrails import GuardrailViolation
+from app.runtime.guardrails import CostCapExceeded, GuardrailViolation, check_cost_cap
 from app.runtime.tools import send_telegram as send_telegram_impl
 from app.temporal_app.events import get_event_bus
 
@@ -199,6 +199,13 @@ async def run_agent_step(
     usage = getattr(result, "usage", lambda: None)()
     p, c, t = extract_usage(usage)
     cost = estimate_cost(row.model, p, c)
+
+    # Check cost cap guardrail before persisting — hard stop, not a retry.
+    try:
+        check_cost_cap(list(row.guardrails or []), cost)
+    except CostCapExceeded as e:
+        await persist_event(run_id, agent_id, "guardrail_failed", {"error": str(e), "type": "CostCapExceeded"})
+        raise
 
     async with session_scope() as s:
         s.add(

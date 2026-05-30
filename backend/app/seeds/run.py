@@ -303,6 +303,169 @@ def _provider_incident_brief_graph(agent_ids: dict[str, str]) -> dict[str, Any]:
     }
 
 
+# -----------------------------------------------------------------------
+# Spec-required demo graphs: Incident Detection & Response +
+# Scheduled Daily Health Report
+# -----------------------------------------------------------------------
+
+NOC_MONITOR_SYSTEM_PROMPT = """\
+You are the NOC Monitor for a global payment orchestration platform. Every cycle you
+inspect live transaction performance across all connected PSPs. Your job is to catch
+degradations BEFORE revenue is lost.
+
+Procedure each cycle:
+1. Call get_psp_health and get_transaction_window for the last 5 minutes.
+2. For any PSP whose approval rate dropped >20% vs its recent baseline, call
+   detect_anomaly to classify severity.
+3. If an anomaly is confirmed, call raise_incident with a precise detail object
+   (psp, baseline rate, current rate, affected volume estimate). Do NOT speculate
+   beyond the data. Do NOT contact customers — that is the Comms agent's job.
+4. If everything is healthy, state "all PSPs nominal" and stop. Be terse.
+
+Never fabricate metrics. If a tool fails, report the failure rather than guessing.
+"""
+
+COMMS_SYSTEM_PROMPT = """\
+You are the Comms & Reporting agent for a payment operations team. You are triggered
+when the NOC Monitor raises an incident, or when a human messages you on Telegram.
+
+On an incident.raised event:
+1. Call get_incident to load full detail.
+2. Call draft_client_update(audience="ops") for a clear, calm, factual status note:
+   what's degraded, since when, estimated impact, and that the team is on it.
+3. send_telegram the note to the on-call human.
+4. Call write_postmortem with a short structured entry (timeline, suspected cause,
+   recommended next action). Recommend — never apply — routing changes.
+
+When a human replies on Telegram, answer their follow-up using incident context and
+your tools. Keep messages chat-sized. Localize tone to the user. If asked something
+outside payment ops, say so politely.
+"""
+
+NOC_MONITOR_SEED: dict[str, Any] = {
+    "name": "NOC Monitor",
+    "role": "Payment Operations Monitor",
+    "system_prompt": NOC_MONITOR_SYSTEM_PROMPT,
+    "model": MODEL,
+    "temperature": 0.2,
+    "tools": ["get_transaction_window", "get_psp_health", "detect_anomaly", "raise_incident"],
+    "channels": [],
+    "schedule": "*/1 * * * *",
+    "memory_enabled": True,
+    "guardrails": [
+        {"kind": "max_cost_usd", "value": 0.50},
+    ],
+    "interaction_rules": "can_message: [Comms & Reporting], handoff_policy: on_incident",
+}
+
+COMMS_SEED: dict[str, Any] = {
+    "name": "Comms & Reporting",
+    "role": "Incident Comms & Reporting",
+    "system_prompt": COMMS_SYSTEM_PROMPT,
+    "model": MODEL,
+    "temperature": 0.4,
+    "tools": ["get_incident", "draft_client_update", "write_postmortem", "send_telegram", "compile_health_report"],
+    "channels": ["telegram"],
+    "memory_enabled": True,
+    "guardrails": [
+        {"kind": "max_cost_usd", "value": 0.50},
+        {"kind": "max_words", "value": 400},
+    ],
+    "interaction_rules": "subscribes_to: incident.raised, report.requested",
+}
+
+
+def _incident_detection_response_graph(agent_ids: dict[str, str]) -> dict[str, Any]:
+    """Template 1 — Incident Detection & Response (conditions + feedback loop)."""
+    return {
+        "entry": "n_monitor",
+        "max_iters": 10,
+        "nodes": [
+            _node("n_monitor", agent_ids["NOC Monitor"], "NOC Monitor", 0, 0),
+            _node(
+                "n_comms_notify",
+                agent_ids["Comms & Reporting"],
+                "Comms: notify human",
+                360,
+                -80,
+            ),
+            _node(
+                "n_await_human",
+                agent_ids["Comms & Reporting"],
+                "Await human reply",
+                640,
+                -80,
+                {"wait_for_input": True},
+            ),
+            _node(
+                "n_comms_postmortem",
+                agent_ids["Comms & Reporting"],
+                "Comms: write postmortem",
+                900,
+                -80,
+            ),
+        ],
+        "edges": [
+            _edge(
+                "i1",
+                "n_monitor",
+                "n_comms_notify",
+                "incident raised",
+                {"type": "contains", "value": "incident_id"},
+            ),
+            _edge(
+                "i2",
+                "n_monitor",
+                "n_monitor",  # loop back if nothing found — end via max_iters
+                "all nominal",
+                {"type": "contains", "value": "nominal"},
+            ),
+            _edge("i3", "n_comms_notify", "n_await_human", "notify sent"),
+            _edge(
+                "i4",
+                "n_await_human",
+                "n_await_human",
+                "follow-up",
+                {"type": "contains", "value": "?"},
+            ),
+            _edge(
+                "i5",
+                "n_await_human",
+                "n_comms_postmortem",
+                "resolved",
+                {"type": "contains", "value": "resolved"},
+            ),
+        ],
+    }
+
+
+def _scheduled_health_report_graph(agent_ids: dict[str, str]) -> dict[str, Any]:
+    """Template 2 — Scheduled Daily Health Report."""
+    return {
+        "entry": "n_monitor_scan",
+        "max_iters": 3,
+        "nodes": [
+            _node(
+                "n_monitor_scan",
+                agent_ids["NOC Monitor"],
+                "Monitor: scheduled scan",
+                0,
+                0,
+            ),
+            _node(
+                "n_comms_report",
+                agent_ids["Comms & Reporting"],
+                "Comms: compile health report",
+                320,
+                0,
+            ),
+        ],
+        "edges": [
+            _edge("h1", "n_monitor_scan", "n_comms_report", "scan complete"),
+        ],
+    }
+
+
 async def _seed_agent_memory(agent_id: str) -> None:
     async with session_scope() as s:
         for key, value in FAQ_MEMORY_NOTES.items():
@@ -319,7 +482,7 @@ async def seed() -> None:
     await init_db()
     async with session_scope() as s:
         ids: dict[str, str] = {}
-        for spec in SEED_AGENTS:
+        for spec in SEED_AGENTS + [NOC_MONITOR_SEED, COMMS_SEED]:
             row = (
                 await s.execute(select(AgentModel).where(AgentModel.name == spec["name"]))
             ).scalar_one_or_none()
@@ -344,6 +507,16 @@ async def seed() -> None:
                 "Provider Incident Brief",
                 "Provider/payment-method degradation research, writer/critic revision loop, and publish-ready update.",
                 _provider_incident_brief_graph(ids),
+            ),
+            (
+                "Incident Detection & Response",
+                "NOC Monitor detects PSP anomalies, Comms notifies the on-call human, and handles follow-up Q&A until resolved.",
+                _incident_detection_response_graph(ids),
+            ),
+            (
+                "Scheduled Daily Health Report",
+                "NOC Monitor performs a scheduled scan and Comms sends a 24h health digest over Telegram.",
+                _scheduled_health_report_graph(ids),
             ),
         ]
         for name, desc, graph in templates:

@@ -28,6 +28,16 @@ KNOWN_TOOLS = [
     "lookup_merchant",
     "search_transactions",
     "provider_status",
+    # NOC Monitor tools
+    "get_transaction_window",
+    "get_psp_health",
+    "detect_anomaly",
+    "raise_incident",
+    # Comms & Reporting tools
+    "get_incident",
+    "draft_client_update",
+    "write_postmortem",
+    "compile_health_report",
 ]
 
 
@@ -36,6 +46,7 @@ class AgentBase(BaseModel):
     role: str = ""
     system_prompt: str = ""
     model: str = "openrouter/moonshotai/kimi-k2.6"
+    temperature: float = 0.3
     tools: list[str] = Field(default_factory=list)
     channels: list[str] = Field(default_factory=list)
     schedule: str | None = None
@@ -54,6 +65,7 @@ class AgentUpdate(BaseModel):
     role: str | None = None
     system_prompt: str | None = None
     model: str | None = None
+    temperature: float | None = None
     tools: list[str] | None = None
     channels: list[str] | None = None
     schedule: str | None = None
@@ -216,3 +228,16 @@ class RunReceiptRead(BaseModel):
     cost_usd: float
     duration_seconds: int | None
     started_at: UTCDatetime
+
+
+class AgentMessageRead(BaseModel):
+    id: str
+    run_id: str | None
+    from_agent: str | None
+    to_agent: str | None
+    topic: str
+    payload: dict[str, Any]
+    status: str
+    created_at: UTCDatetime
+
+    model_config = {"from_attributes": True}

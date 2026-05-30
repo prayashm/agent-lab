@@ -5,11 +5,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import (
+    AgentMessageRead,
     ChannelBindingCreate,
     ChannelBindingRead,
     MessageRead,
 )
-from app.db.models import ChannelBinding, Message
+from app.db.models import AgentMessage, ChannelBinding, Message
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api", tags=["messages"])
@@ -46,3 +47,23 @@ async def create_binding(
     await session.commit()
     await session.refresh(row)
     return row
+
+
+@router.get("/agent-messages", response_model=list[AgentMessageRead])
+async def list_agent_messages(
+    run_id: str | None = None,
+    topic: str | None = None,
+    status: str | None = None,
+    limit: int = 200,
+    session: AsyncSession = Depends(get_session),
+) -> list[AgentMessage]:
+    """List async bus messages (agent-to-agent). Visible in the Live Monitor bus feed."""
+    q = select(AgentMessage).order_by(AgentMessage.created_at.asc())
+    if run_id:
+        q = q.where(AgentMessage.run_id == run_id)
+    if topic:
+        q = q.where(AgentMessage.topic == topic)
+    if status:
+        q = q.where(AgentMessage.status == status)
+    rows = (await session.execute(q.limit(limit))).scalars().all()
+    return list(rows)

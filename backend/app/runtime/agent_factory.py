@@ -212,6 +212,85 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
                 payment_method=payment_method,
             )
 
+    # NOC Monitor tools
+    if "get_transaction_window" in allow:
+
+        @agent.tool
+        async def get_transaction_window(
+            ctx: RunContext[AgentDeps], psp: str | None = None, minutes: int = 5
+        ) -> dict[str, Any]:
+            """Return transaction stats (count, approved, declined, approval_rate) for a PSP."""
+            return await tool_impls.get_transaction_window(psp, minutes)
+
+    if "get_psp_health" in allow:
+
+        @agent.tool
+        async def get_psp_health(ctx: RunContext[AgentDeps]) -> list[dict[str, Any]]:
+            """Return [{psp, approval_rate, status}] for all connected PSPs."""
+            return await tool_impls.get_psp_health()
+
+    if "detect_anomaly" in allow:
+
+        @agent.tool
+        async def detect_anomaly(
+            ctx: RunContext[AgentDeps],
+            baseline: float,
+            current: float,
+            drop_pct: float = 20.0,
+        ) -> dict[str, Any]:
+            """Return {is_anomaly, severity, drop_pct_actual} for a rate change."""
+            return await tool_impls.detect_anomaly(baseline, current, drop_pct)
+
+    if "raise_incident" in allow:
+
+        @agent.tool
+        async def raise_incident(
+            ctx: RunContext[AgentDeps],
+            psp: str,
+            metric: str,
+            severity: str,
+            detail: dict[str, Any],
+        ) -> str:
+            """Create a payment incident and publish it to the async message bus."""
+            return await tool_impls.raise_incident(
+                ctx.deps.run_id, ctx.deps.agent_id, psp, metric, severity, detail
+            )
+
+    # Comms & Reporting tools
+    if "get_incident" in allow:
+
+        @agent.tool
+        async def get_incident(ctx: RunContext[AgentDeps], incident_id: str) -> dict[str, Any]:
+            """Fetch a payment incident record by ID."""
+            return await tool_impls.get_incident(incident_id)
+
+    if "draft_client_update" in allow:
+
+        @agent.tool
+        async def draft_client_update(
+            ctx: RunContext[AgentDeps], incident: dict[str, Any], audience: str = "ops"
+        ) -> str:
+            """Draft a status update for ops or executive audience."""
+            return await tool_impls.draft_client_update(incident, audience)
+
+    if "write_postmortem" in allow:
+
+        @agent.tool
+        async def write_postmortem(
+            ctx: RunContext[AgentDeps], incident_id: str, text: str
+        ) -> dict[str, Any]:
+            """Save a postmortem entry to an incident."""
+            return await tool_impls.write_postmortem(incident_id, text)
+
+    if "compile_health_report" in allow:
+
+        @agent.tool
+        async def compile_health_report(
+            ctx: RunContext[AgentDeps], period: str = "24h"
+        ) -> str:
+            """Compile a payment operations health report for the given period."""
+            return await tool_impls.compile_health_report(period)
+
     rules = list(row.guardrails or [])
     if rules:
 

@@ -1,16 +1,16 @@
 Can you implement:
 
-# Build Spec — AI Agent Orchestration Platform (Yuno Challenge)
+# Build Spec — AI Agent Orchestration Platform (agentlab Challenge)
 
 > **Audience:** the coding agent. This is an executable build brief. Follow the milestones in order; each ends in a runnable, demoable state. Do not skip the persistence or messaging layers — they are graded.
 > 
-> **What we’re building:** a platform to create/configure AI agents and wire them into collaborative workflows on a real runtime. The flagship demo is a **two-agent payment-ops loop** modeled on Yuno’s own NOC + Reporting functions: a **Monitor agent** detects payment anomalies in a transaction stream, then hands off **asynchronously** to a **Comms agent** that summarizes the incident, posts it to a human over Telegram, and answers follow-up questions.
+> **What we’re building:** a platform to create/configure AI agents and wire them into collaborative workflows on a real runtime. The flagship demo is a **two-agent payment-ops loop** modeled on agentlab’s own NOC + Reporting functions: a **Monitor agent** detects payment anomalies in a transaction stream, then hands off **asynchronously** to a **Comms agent** that summarizes the incident, posts it to a human over Telegram, and answers follow-up questions.
 
 -----
 
 ## 0. Why this design (for the README — keep this reasoning)
 
-- **Domain grounding:** Yuno hires a 24/7 Technical Support / NOC team to “proactively identify and address potential incidents before they escalate” and provide L1/L2 support, plus GTM/ops analysts who compile reports. Our two agents automate exactly that loop, mirroring Yuno’s own *Payments Concierge* (ops monitoring) and *NOVA* (customer comms) products. This is the “we understand your business” signal for the live review.
+- **Domain grounding:** agentlab hires a 24/7 Technical Support / NOC team to “proactively identify and address potential incidents before they escalate” and provide L1/L2 support, plus GTM/ops analysts who compile reports. Our two agents automate exactly that loop, mirroring agentlab’s own *Payments Concierge* (ops monitoring) and *NOVA* (customer comms) products. This is the “we understand your business” signal for the live review.
 - **Runtime = LangGraph:** native conditional edges + cycles (feedback loops), built-in checkpointer for persisted state, async-first. Justify in README vs. CrewAI/AutoGen (weaker loop/condition modeling) and openclaw (less control over the graph).
 - **Async agent comms:** agents do **not** call each other directly. They publish to a Postgres-backed **message bus** and are triggered off it. This satisfies “communicate asynchronously” + “message history persisted and visible in the UI” with one mechanism.
 

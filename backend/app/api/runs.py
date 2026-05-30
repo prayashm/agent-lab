@@ -5,7 +5,7 @@ from collections import defaultdict
 from datetime import timezone
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import (
@@ -18,7 +18,7 @@ from app.api.schemas import (
     TokenUsageRead,
 )
 from app.config import get_settings
-from app.db.models import Event, Message, Run, TokenUsage, Workflow
+from app.db.models import AgentMessage, Event, Incident, Message, Run, TokenUsage, Workflow
 from app.db.session import get_session
 from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
@@ -93,6 +93,37 @@ async def cancel_run(run_id: str, session: AsyncSession = Depends(get_session)) 
     handle = client.get_workflow_handle(workflow_id=f"run:{run_id}")
     await handle.signal(OrchestratorWorkflow.cancel)
     return {"ok": True}
+
+
+_FINISHED = {"completed", "failed", "cancelled"}
+
+
+async def _delete_run_rows(run_id: str, session: AsyncSession) -> None:
+    for model in (Event, Message, TokenUsage, AgentMessage, Incident):
+        await session.execute(delete(model).where(model.run_id == run_id))
+    await session.execute(delete(Run).where(Run.id == run_id))
+
+
+@router.delete("/{run_id}", status_code=204)
+async def delete_run(run_id: str, session: AsyncSession = Depends(get_session)) -> None:
+    run = (await session.execute(select(Run).where(Run.id == run_id))).scalar_one_or_none()
+    if run is None:
+        raise HTTPException(404, "run not found")
+    if run.status not in _FINISHED:
+        raise HTTPException(409, "cannot delete a run that is still active; cancel it first")
+    await _delete_run_rows(run_id, session)
+    await session.commit()
+
+
+@router.delete("", status_code=200)
+async def clear_finished_runs(session: AsyncSession = Depends(get_session)) -> dict:
+    run_ids = (
+        await session.execute(select(Run.id).where(Run.status.in_(_FINISHED)))
+    ).scalars().all()
+    for rid in run_ids:
+        await _delete_run_rows(rid, session)
+    await session.commit()
+    return {"deleted": len(run_ids)}
 
 
 @router.get("/{run_id}/events", response_model=list[EventRead])

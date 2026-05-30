@@ -43,6 +43,8 @@ export const api = {
   startRun: (workflow_id: string, input: string, chat_id?: string) =>
     request<Run>("POST", "/api/runs", { workflow_id, input, chat_id }),
   cancelRun: (id: string) => request<void>("POST", `/api/runs/${id}/cancel`),
+  deleteRun: (id: string) => request<void>("DELETE", `/api/runs/${id}`),
+  clearFinishedRuns: () => request<{ deleted: number }>("DELETE", "/api/runs"),
   listEvents: (id: string, since = 0) =>
     request<Event[]>("GET", `/api/runs/${id}/events?since=${since}`),
   listRunMessages: (id: string) =>

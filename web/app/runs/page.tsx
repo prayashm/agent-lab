@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { api, type Run, type Workflow } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
-import { Activity } from "lucide-react";
+import { Activity, Trash2 } from "lucide-react";
 
 const PILL: Record<string, string> = {
   pending: "pill",
@@ -14,10 +14,14 @@ const PILL: Record<string, string> = {
   cancelled: "pill",
 };
 
+const FINISHED = new Set(["completed", "failed", "cancelled"]);
+
 export default function RunsPage() {
   const [runs, setRuns] = useState<Run[]>([]);
   const [workflows, setWorkflows] = useState<Record<string, Workflow>>({});
   const [loading, setLoading] = useState(true);
+  const [clearing, setClearing] = useState(false);
+
   const refresh = async () => {
     const [r, ws] = await Promise.all([api.listRuns(), api.listWorkflows()]);
     setRuns(r);
@@ -26,18 +30,49 @@ export default function RunsPage() {
     setWorkflows(map);
     setLoading(false);
   };
+
   useEffect(() => {
     refresh();
     const t = setInterval(refresh, 4000);
     return () => clearInterval(t);
   }, []);
 
+  const deleteRun = async (e: React.MouseEvent, id: string) => {
+    e.preventDefault();
+    e.stopPropagation();
+    await api.deleteRun(id);
+    setRuns((prev) => prev.filter((r) => r.id !== id));
+  };
+
+  const clearFinished = async () => {
+    setClearing(true);
+    await api.clearFinishedRuns();
+    await refresh();
+    setClearing(false);
+  };
+
+  const finishedCount = runs.filter((r) => FINISHED.has(r.status)).length;
+
   return (
     <>
       <PageHeader
         title="Activity"
         subtitle={`${runs.length} total`}
-        actions={<Link href="/workflows" className="btn">Start one</Link>}
+        actions={
+          <div className="flex items-center gap-2">
+            {finishedCount > 0 && (
+              <button
+                onClick={clearFinished}
+                disabled={clearing}
+                className="btn-ghost text-ink-400 flex items-center gap-1.5 text-sm"
+              >
+                <Trash2 size={14} />
+                {clearing ? "Clearing…" : `Clear finished (${finishedCount})`}
+              </button>
+            )}
+            <Link href="/workflows" className="btn">Start one</Link>
+          </div>
+        }
       />
       <div className="flex-1 overflow-auto px-8 py-6">
         {loading ? (
@@ -63,7 +98,7 @@ export default function RunsPage() {
               <Link
                 key={r.id}
                 href={`/runs/${r.id}`}
-                className="card flex items-center justify-between hover:border-accent transition-colors"
+                className="card flex items-center justify-between hover:border-accent transition-colors group"
               >
                 <div className="flex items-center gap-4">
                   <Activity size={18} className="text-ink-400" />
@@ -78,6 +113,15 @@ export default function RunsPage() {
                   <span className="pill">{r.trigger}</span>
                   <span className={PILL[r.status]}>{r.status}</span>
                   <span>{new Date(r.started_at).toLocaleString()}</span>
+                  {FINISHED.has(r.status) && (
+                    <button
+                      onClick={(e) => deleteRun(e, r.id)}
+                      className="opacity-0 group-hover:opacity-100 transition-opacity text-ink-500 hover:text-red-400 p-1 -mr-1"
+                      title="Delete run"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </div>
               </Link>
             ))}

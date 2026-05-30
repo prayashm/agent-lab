@@ -19,6 +19,7 @@ from sqlalchemy import select
 from app.config import get_settings
 from app.db.models import ChannelBinding, Run
 from app.db.session import session_scope
+from app.runtime.posthog_client import get_posthog
 from app.temporal_app.activities import persist_message
 from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
@@ -61,9 +62,7 @@ async def _handle_update(update_dict: dict) -> None:
             if wf is None:
                 log.warning("No workflow available; dropping Telegram update")
                 return
-            binding = ChannelBinding(
-                channel="telegram", chat_id=chat_id_str, workflow_id=wf.id
-            )
+            binding = ChannelBinding(channel="telegram", chat_id=chat_id_str, workflow_id=wf.id)
             s.add(binding)
             await s.flush()
 
@@ -89,7 +88,9 @@ async def _handle_update(update_dict: dict) -> None:
         # Signal the in-flight workflow
         try:
             handle = client.get_workflow_handle(workflow_id=f"run:{active_run_id}")
-            await handle.signal(OrchestratorWorkflow.inbound_message, {"text": text, "chat_id": chat_id_str})
+            await handle.signal(
+                OrchestratorWorkflow.inbound_message, {"text": text, "chat_id": chat_id_str}
+            )
             log.info("Signalled active run %s", active_run_id)
             return
         except Exception as e:  # noqa: BLE001
@@ -130,6 +131,17 @@ async def _handle_update(update_dict: dict) -> None:
         id=f"run:{run_id}",
         task_queue=settings.temporal_task_queue,
     )
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "telegram_run_started",
+            distinct_id=settings.posthog_distinct_id,
+            properties={
+                "run_id": run_id,
+                "workflow_id": str(workflow_id),
+                "input_length": len(text),
+            },
+        )
     log.info("Started Telegram-triggered run %s", run_id)
 
 

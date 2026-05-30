@@ -128,11 +128,12 @@ async def update_run_status(
         ph = get_posthog()
         if ph:
             from app.config import get_settings as _gs
+
             event_name = "run_completed" if status == "completed" else "run_failed"
             ph.capture(
-                _gs().posthog_distinct_id,
                 event_name,
-                {"run_id": run_id, "has_error": error is not None},
+                distinct_id=_gs().posthog_distinct_id,
+                properties={"run_id": run_id, "has_error": error is not None},
             )
 
 
@@ -162,9 +163,7 @@ async def run_agent_step(
         row = (
             await s.execute(select(AgentModel).where(AgentModel.id == agent_id))
         ).scalar_one_or_none()
-        run_row = (
-            await s.execute(select(Run).where(Run.id == run_id))
-        ).scalar_one_or_none()
+        run_row = (await s.execute(select(Run).where(Run.id == run_id))).scalar_one_or_none()
     if row is None:
         raise ValueError(f"Agent not found: {agent_id}")
 
@@ -189,16 +188,18 @@ async def run_agent_step(
         ph = get_posthog()
         if ph:
             ph.capture(
-                "system",
                 "guardrail_triggered",
-                {"run_id": run_id, "agent_id": agent_id, "guardrail_type": "output_validation"},
+                distinct_id=_gs().posthog_distinct_id,
+                properties={
+                    "run_id": run_id,
+                    "agent_id": agent_id,
+                    "guardrail_type": "output_validation",
+                },
             )
         raise
     except Exception as e:  # noqa: BLE001
         # Surface model errors as events; re-raise so Temporal can retry/fail.
-        await persist_event(
-            run_id, agent_id, "error", {"error": str(e), "type": type(e).__name__}
-        )
+        await persist_event(run_id, agent_id, "error", {"error": str(e), "type": type(e).__name__})
         raise
 
     # Extract tool calls + usage from the run result.
@@ -225,13 +226,19 @@ async def run_agent_step(
     try:
         check_cost_cap(list(row.guardrails or []), cost)
     except CostCapExceeded as e:
-        await persist_event(run_id, agent_id, "guardrail_failed", {"error": str(e), "type": "CostCapExceeded"})
+        await persist_event(
+            run_id, agent_id, "guardrail_failed", {"error": str(e), "type": "CostCapExceeded"}
+        )
         ph = get_posthog()
         if ph:
             ph.capture(
-                "system",
                 "guardrail_triggered",
-                {"run_id": run_id, "agent_id": agent_id, "guardrail_type": "cost_cap_exceeded"},
+                distinct_id=_gs().posthog_distinct_id,
+                properties={
+                    "run_id": run_id,
+                    "agent_id": agent_id,
+                    "guardrail_type": "cost_cap_exceeded",
+                },
             )
         raise
 
@@ -265,9 +272,9 @@ async def run_agent_step(
     ph = get_posthog()
     if ph:
         ph.capture(
-            "system",
             "agent_step_completed",
-            {
+            distinct_id=_gs().posthog_distinct_id,
+            properties={
                 "run_id": run_id,
                 "agent_id": agent_id,
                 "model": row.model,
@@ -294,16 +301,12 @@ async def load_workflow_graph(workflow_id: str) -> dict[str, Any]:
     from app.db.models import Workflow
 
     async with session_scope() as s:
-        wf = (
-            await s.execute(select(Workflow).where(Workflow.id == workflow_id))
-        ).scalar_one()
+        wf = (await s.execute(select(Workflow).where(Workflow.id == workflow_id))).scalar_one()
         return {"id": wf.id, "name": wf.name, "graph": wf.graph}
 
 
 @activity.defn
 async def load_agent_brief(agent_id: str) -> dict[str, Any]:
     async with session_scope() as s:
-        row = (
-            await s.execute(select(AgentModel).where(AgentModel.id == agent_id))
-        ).scalar_one()
+        row = (await s.execute(select(AgentModel).where(AgentModel.id == agent_id))).scalar_one()
         return {"id": row.id, "name": row.name, "tools": row.tools}

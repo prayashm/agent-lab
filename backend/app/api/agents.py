@@ -5,8 +5,10 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import KNOWN_TOOLS, AgentCreate, AgentRead, AgentUpdate
+from app.config import get_settings
 from app.db.models import Agent as AgentModel
 from app.db.session import get_session
+from app.runtime.posthog_client import get_posthog
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 
@@ -48,12 +50,25 @@ async def create_agent(
     session.add(row)
     await session.commit()
     await session.refresh(row)
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "agent_created",
+            distinct_id=get_settings().posthog_distinct_id,
+            properties={
+                "agent_id": str(row.id),
+                "model": row.model,
+                "tools_count": len(row.tools or []),
+            },
+        )
     return row
 
 
 @router.get("/{agent_id}", response_model=AgentRead)
 async def read_agent(agent_id: str, session: AsyncSession = Depends(get_session)) -> AgentModel:
-    row = (await session.execute(select(AgentModel).where(AgentModel.id == agent_id))).scalar_one_or_none()
+    row = (
+        await session.execute(select(AgentModel).where(AgentModel.id == agent_id))
+    ).scalar_one_or_none()
     if row is None:
         raise HTTPException(404, "agent not found")
     return row
@@ -66,20 +81,42 @@ async def update_agent(
     session: AsyncSession = Depends(get_session),
 ) -> AgentModel:
     _validate(payload)
-    row = (await session.execute(select(AgentModel).where(AgentModel.id == agent_id))).scalar_one_or_none()
+    row = (
+        await session.execute(select(AgentModel).where(AgentModel.id == agent_id))
+    ).scalar_one_or_none()
     if row is None:
         raise HTTPException(404, "agent not found")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(row, k, v)
     await session.commit()
     await session.refresh(row)
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "agent_updated",
+            distinct_id=get_settings().posthog_distinct_id,
+            properties={
+                "agent_id": str(row.id),
+                "model": row.model,
+                "tools_count": len(row.tools or []),
+            },
+        )
     return row
 
 
 @router.delete("/{agent_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_agent(agent_id: str, session: AsyncSession = Depends(get_session)) -> None:
-    row = (await session.execute(select(AgentModel).where(AgentModel.id == agent_id))).scalar_one_or_none()
+    row = (
+        await session.execute(select(AgentModel).where(AgentModel.id == agent_id))
+    ).scalar_one_or_none()
     if row is None:
         raise HTTPException(404, "agent not found")
     await session.delete(row)
     await session.commit()
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "agent_deleted",
+            distinct_id=get_settings().posthog_distinct_id,
+            properties={"agent_id": agent_id},
+        )

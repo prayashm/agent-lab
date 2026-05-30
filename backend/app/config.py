@@ -32,6 +32,12 @@ class Settings(BaseSettings):
     workspace_dir: str = "./workspace"
     api_secret: str = ""  # Shared secret for web→backend auth; empty = disabled
 
+    # PostHog
+    posthog_project_token: str = ""
+    posthog_host: str = "https://us.i.posthog.com"
+    posthog_disabled: bool = False
+    posthog_distinct_id: str = "system"
+
     @property
     def workspace_path(self) -> Path:
         p = Path(self.workspace_dir).resolve()

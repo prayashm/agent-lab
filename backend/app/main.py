@@ -19,6 +19,7 @@ from app.channels.telegram_poller import start_telegram_poller, stop_telegram_po
 from app.config import get_settings
 from app.db.app_settings import load_into_env
 from app.db.init_db import init_db
+from app.runtime.posthog_client import init_posthog, shutdown_posthog
 from app.temporal_app.worker import start_worker, stop_worker
 
 logging.basicConfig(
@@ -32,6 +33,7 @@ async def lifespan(app: FastAPI):
     await init_db()
     await load_into_env()
     get_settings.cache_clear()  # type: ignore[attr-defined]
+    init_posthog()
     await start_worker()
     await start_telegram_poller()
     try:
@@ -39,6 +41,7 @@ async def lifespan(app: FastAPI):
     finally:
         await stop_telegram_poller()
         await stop_worker()
+        shutdown_posthog()
 
 
 def create_app() -> FastAPI:
@@ -73,6 +76,7 @@ def create_app() -> FastAPI:
             if request.headers.get("X-API-Key") != secret:
                 return JSONResponse({"detail": "Unauthorized"}, status_code=401)
         return await call_next(request)
+
     app.include_router(agents_api.router)
     app.include_router(inbox_api.router)
     app.include_router(workflows_api.router)

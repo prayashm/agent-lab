@@ -15,6 +15,7 @@ from fastapi import APIRouter, HTTPException
 from app.api.schemas import SettingsRead, SettingsUpdate
 from app.config import get_settings
 from app.db.app_settings import upsert
+from app.runtime.posthog_client import get_posthog
 
 log = logging.getLogger("agentlab.settings")
 router = APIRouter(prefix="/api/settings", tags=["settings"])
@@ -58,6 +59,13 @@ async def update_settings(payload: SettingsUpdate) -> SettingsRead:
         get_settings.cache_clear()  # type: ignore[attr-defined]
         _invalidate_runtime_caches()
         log.info("Settings updated: %s", sorted(updates.keys()))
+        ph = get_posthog()
+        if ph:
+            ph.capture(
+                "settings_updated",
+                distinct_id=get_settings().posthog_distinct_id,
+                properties={"updated_keys": sorted(updates.keys())},
+            )
     except Exception as e:  # noqa: BLE001
         log.exception("Settings update failed")
         raise HTTPException(status_code=500, detail=f"Failed to save settings: {e}") from e

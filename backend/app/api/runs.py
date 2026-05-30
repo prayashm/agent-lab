@@ -20,6 +20,7 @@ from app.api.schemas import (
 from app.config import get_settings
 from app.db.models import AgentMessage, Event, Incident, Message, Run, TokenUsage, Workflow
 from app.db.session import get_session
+from app.runtime.posthog_client import get_posthog
 from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
 
@@ -73,6 +74,17 @@ async def start_run(
         id=temporal_id,
         task_queue=settings.temporal_task_queue,
     )
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "run_started",
+            distinct_id=settings.posthog_distinct_id,
+            properties={
+                "workflow_id": str(wf.id),
+                "trigger": "manual",
+                "input_length": len(payload.input or ""),
+            },
+        )
     return run
 
 
@@ -92,6 +104,13 @@ async def cancel_run(run_id: str, session: AsyncSession = Depends(get_session)) 
     client = await get_temporal_client()
     handle = client.get_workflow_handle(workflow_id=f"run:{run_id}")
     await handle.signal(OrchestratorWorkflow.cancel)
+    ph = get_posthog()
+    if ph:
+        ph.capture(
+            "run_cancelled",
+            distinct_id=get_settings().posthog_distinct_id,
+            properties={"run_id": run_id, "workflow_id": str(run.workflow_id)},
+        )
     return {"ok": True}
 
 

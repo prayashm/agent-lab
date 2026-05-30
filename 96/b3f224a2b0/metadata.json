@@ -1,0 +1,36 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "96b3f224a2b0",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 0,
+  "files_touched": [
+    ".env.example",
+    "backend/app/api/agents.py",
+    "backend/app/api/runs.py",
+    "backend/app/api/settings_api.py",
+    "backend/app/api/workflows.py",
+    "backend/app/channels/telegram_poller.py",
+    "backend/app/config.py",
+    "backend/app/main.py",
+    "backend/app/runtime/posthog_client.py",
+    "backend/app/temporal_app/activities.py",
+    "backend/pyproject.toml",
+    "backend/uv.lock"
+  ],
+  "sessions": [
+    {
+      "metadata": "/96/b3f224a2b0/0/metadata.json",
+      "transcript": "/96/b3f224a2b0/0/full.jsonl",
+      "content_hash": "/96/b3f224a2b0/0/content_hash.txt",
+      "prompt": "/96/b3f224a2b0/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 130507,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 3429120,
+    "output_tokens": 14161,
+    "api_call_count": 38
+  }
+}

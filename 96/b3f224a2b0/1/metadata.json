@@ -1,0 +1,54 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "96b3f224a2b0",
+  "session_id": "21f67d87-2f26-451e-a34b-799d1f992027",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-30T16:23:00.712912Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "backend/app/api/agents.py",
+    "backend/app/api/runs.py",
+    "backend/app/api/settings_api.py",
+    "backend/app/api/workflows.py",
+    "backend/app/channels/telegram_poller.py",
+    "backend/app/config.py",
+    "backend/app/main.py",
+    "backend/pyproject.toml",
+    "backend/uv.lock"
+  ],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "b578e8fad42a",
+  "token_usage": {
+    "input_tokens": 85,
+    "cache_creation_tokens": 239187,
+    "cache_read_tokens": 5144379,
+    "output_tokens": 19507,
+    "api_call_count": 67
+  },
+  "session_metrics": {
+    "turn_count": 8
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-30T16:23:00.702182Z",
+    "agent_lines": 82,
+    "agent_removed": 3,
+    "human_added": 105,
+    "human_modified": 32,
+    "human_removed": 0,
+    "total_committed": 219,
+    "total_lines_changed": 243,
+    "agent_percentage": 34.97942386831276,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}

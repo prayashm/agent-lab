@@ -1,0 +1,25 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "5ea8232fd305",
+  "strategy": "manual-commit",
+  "branch": "feat/noc-monitor-comms-agents",
+  "checkpoints_count": 1,
+  "files_touched": [
+    "README.md"
+  ],
+  "sessions": [
+    {
+      "metadata": "/5e/a8232fd305/0/metadata.json",
+      "transcript": "/5e/a8232fd305/0/full.jsonl",
+      "content_hash": "/5e/a8232fd305/0/content_hash.txt",
+      "prompt": "/5e/a8232fd305/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 23,
+    "cache_creation_tokens": 117742,
+    "cache_read_tokens": 675978,
+    "output_tokens": 5542,
+    "api_call_count": 15
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "e38181cbe291",
+  "strategy": "manual-commit",
+  "branch": "feat/noc-monitor-comms-agents",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "backend/app/api/messages.py",
+    "backend/app/api/schemas.py",
+    "backend/app/db/init_db.py",
+    "backend/app/db/models.py",
+    "backend/app/runtime/agent_factory.py",
+    "backend/app/runtime/guardrails.py",
+    "backend/app/runtime/payments_mock.py",
+    "backend/app/runtime/tools.py",
+    "backend/app/seeds/run.py",
+    "backend/app/temporal_app/activities.py",
+    "backend/tests/test_guardrails.py"
+  ],
+  "sessions": [
+    {
+      "metadata": "/e3/8181cbe291/0/metadata.json",
+      "transcript": "/e3/8181cbe291/0/full.jsonl",
+      "content_hash": "/e3/8181cbe291/0/content_hash.txt",
+      "prompt": "/e3/8181cbe291/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 22,
+    "cache_creation_tokens": 116950,
+    "cache_read_tokens": 607775,
+    "output_tokens": 5369,
+    "api_call_count": 14
+  }
+}

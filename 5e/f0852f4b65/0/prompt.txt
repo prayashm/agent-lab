@@ -1,0 +1,5 @@
+is posthog session replay setup in web?
+
+---
+
+Can you enable posthog web instrumentation?

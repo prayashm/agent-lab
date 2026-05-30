@@ -52,19 +52,19 @@ make dev
 ### Manual workflow run
 
 1. Visit http://localhost:3000/workflows.
-2. Click **Provider Incident Brief** (seeded template).
-3. In the top-right input, type a provider incident prompt (e.g. *"Investigate PixHub BR Pix degradation for Globo Bistro and prepare a payments ops update."*) and hit **Run**.
-4. You'll be redirected to `/runs/<id>`, where:
+2. Click **Incident Detection & Response** (seeded template) and hit **Run** (this flow scans PSP health, so no input is needed).
+3. You'll be redirected to `/runs/<id>`, where:
    - The timeline streams `agent_start` / `agent_finish` / `agent_message` events live.
    - The right panel tracks tokens + cost as each agent finishes.
-   - The final output is formatted as a Telegram/internal payments ops update.
+   - The NOC Monitor flags **PSP_B** (92% → 61.2%, a 33% drop), raises an incident, and Comms broadcasts an ops alert.
 
-### Telegram-triggered run
+   To see the writer ↔ critic feedback loop instead, run **Incident Brief Review** and type a scenario (e.g. *"PixHub BR Pix confirmations timing out for the last 30 min"*).
 
-1. In Telegram, message your bot with a merchant support issue, e.g. `Globo Bistro is seeing failed Pix payments in Brazil. What should we tell them?`
-2. The poller logs `Telegram inbound from <chat_id>` and creates a `ChannelBinding`.
-3. By default, the binding points at the first non-template workflow. Re-bind it to **Merchant Payment Failure Triage** from `/chat` or by editing the binding row.
-4. Subsequent messages route into the active run. If the workflow reaches `Ops Escalation`, it pauses at a `wait_for_input` node until your next Telegram reply signals the Temporal workflow.
+### Telegram — pair as Ops Staff and receive the broadcast
+
+1. In Telegram, send **`/start`** to your bot. It replies confirming you're paired as on-call Ops Staff (`/stop` to leave, `/who` for the roster).
+2. Run **Incident Detection & Response** (or wait for the scheduled scan). When Comms calls `broadcast_ops`, the incident alert arrives in your Telegram chat and is mirrored on the **Ops Comms** page.
+3. The workflow then pauses at the `wait_for_input` node. **Reply in Telegram** (e.g. "what's the suspected cause?") — your message signals the in-flight run (human-in-the-loop). Say "resolved" to finish with a postmortem.
 
 ## Useful commands
 

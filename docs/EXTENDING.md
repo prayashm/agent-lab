@@ -5,7 +5,7 @@
 A workflow is a JSON graph. The seeder is the canonical place to add a starter template that ships pre-built.
 
 1. Open `backend/app/seeds/run.py`.
-2. Add any agents the template needs to `SEED_AGENTS` (idempotent — by name).
+2. Add any agents the template needs as a `*_SEED` dict and include it in the agent list inside `seed()` (`[NOC_MONITOR_SEED, COMMS_SEED, INCIDENT_WRITER_SEED, INCIDENT_CRITIC_SEED]`). Idempotent — matched by name.
 3. Define a graph builder, e.g.:
 
    ```python
@@ -63,13 +63,14 @@ Today the only channel is Telegram. To add Slack / WhatsApp / Discord:
    async def stop_<channel>_poller() -> None: ...
    ```
 
-   The poller should:
+   The poller should follow `telegram_poller.py` as the reference:
    - Read its credentials from `app.config.get_settings()`.
+   - Pair senders as Ops Staff via `app.runtime.ops_roster.pair_staff(...)` (and handle `/stop`, `/who`).
    - Persist inbound messages with `await persist_message(channel="<channel>", direction="inbound", ...)`.
-   - Look up or create a `ChannelBinding` keyed on `(channel, chat_id)`.
-   - If `binding.active_run_id` exists, call
-     `client.get_workflow_handle(workflow_id=f"run:{...}").signal(OrchestratorWorkflow.inbound_message, {"text": ...})`.
-   - Otherwise, start a new Temporal workflow with `client.start_workflow(OrchestratorWorkflow.run, {...}, id=f"run:{run_id}", ...)`.
+   - Route a normal message to the active run as a human-in-the-loop signal:
+     `client.get_workflow_handle(workflow_id=f"run:{run_id}").signal(OrchestratorWorkflow.inbound_message, {"text": ...})`, where `run_id` is the most-recent running run.
+
+   For the outbound side, mirror `broadcast_ops` (in `tools.py`) so an agent tool can fan messages out to every active member on the channel.
 
 2. Register the poller in `backend/app/main.py`'s `lifespan` (one `await start_<channel>_poller()` + matching `stop`).
 

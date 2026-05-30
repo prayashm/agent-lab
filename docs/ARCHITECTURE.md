@@ -2,7 +2,7 @@
 
 ## One-line summary
 
-A FastAPI app embeds a Temporal worker that runs an `OrchestratorWorkflow` per Run. Each workflow node calls a Pydantic-AI-backed `run_agent_step` activity, which talks to LiteLLM-compatible LLMs (default: OpenRouter). Events stream to a Next.js UI over WebSockets. A Telegram poller signals workflows when humans message the bot.
+A FastAPI app embeds a Temporal worker that runs an `OrchestratorWorkflow` per Run. Each workflow node calls a Pydantic-AI-backed `run_agent_step` activity, which talks to LiteLLM-compatible LLMs (default: OpenRouter). Events stream to a Next.js UI over WebSockets. A Telegram poller pairs anyone who messages the bot as on-call **Ops Staff**; incidents are broadcast to all of them, and their replies signal in-flight workflows (human-in-the-loop).
 
 ## Diagram
 
@@ -17,7 +17,7 @@ flowchart LR
     BUS[(In-process<br/>EventBus)]
     WK[Temporal Worker]
   end
-  API --> DB[(Postgres<br/>agents · workflows · runs · events ·<br/>messages · token_usage · memory_notes ·<br/>channel_bindings)]
+  API --> DB[(Postgres<br/>agents · workflows · runs · events · messages ·<br/>token_usage · memory_notes · ops_staff ·<br/>agent_messages · incidents)]
   WK -->|activities| DB
   WK -->|publish| BUS
   WS -->|subscribe| BUS
@@ -34,7 +34,7 @@ Next.js 15 App Router. Five pages:
 - `/agents` — list + modal form for agent CRUD covering every brief-listed dimension.
 - `/workflows` + `/workflows/[id]` — React Flow visual builder with per-node and per-edge inspectors; conditions for branching and feedback loops; Save + Run buttons.
 - `/runs` + `/runs/[id]` — list with auto-refresh + live monitor that subscribes to `/ws/runs/{id}` for events; token + cost panel; message panel; final output.
-- `/chat` — Telegram conversation mirror keyed by `ChannelBinding`.
+- `/chat` ("Ops Comms") — on-call Ops Staff roster (from `ops_staff`) + the alert thread broadcast to each member.
 - `/settings` — BYOK form for OpenRouter API key, Telegram bot token, default model.
 
 ### Backend (`backend/app/`)
@@ -49,11 +49,14 @@ Next.js 15 App Router. Five pages:
 - `messages` — Telegram + inter-agent messages persisted for the UI chat mirror.
 - `token_usage` — per-LLM-call tokens + cost in USD via LiteLLM pricing tables.
 - `memory_notes` — per-agent key/value markdown notes (long-term memory).
-- `channel_bindings` — maps (channel, chat_id) → workflow / agent / active_run for the poller.
+- `ops_staff` — paired on-call operators (channel, chat_id, display_name, active); incident broadcasts fan out to every active row.
+- `agent_messages` — the async bus: agent-to-agent envelopes (e.g. `topic="incident.raised"`) persisted for routing + UI visibility.
+- `incidents` — payment incidents raised by the NOC Monitor (psp, metric, severity, detail, postmortem).
 
 **`runtime/`** — pure logic (no I/O concerns).
 - `agent_factory.py:build_agent(row)` — materializes a Pydantic AI `Agent` from a stored config: composes `instructions` (role + prompt + interaction_rules + guardrail rendering), binds tools via `@agent.tool` keyed on the row's `tools` allowlist, registers an `@agent.output_validator` for guardrails. Models are constructed via `OpenAIChatModel(provider=OpenRouterProvider(api_key=...))`.
-- `tools.py` — bare async implementations of the core tools: `web_search` (DuckDuckGo), `send_telegram`, `workspace_read/write` (sandboxed per-run dir), `memory_read/write`, `lookup_agent_by_name` for handoffs, plus deterministic payments mock tools (`lookup_merchant`, `search_transactions`, `provider_status`).
+- `tools.py` — bare async implementations of the tools: `web_search` (DuckDuckGo), `send_telegram`, `broadcast_ops` (fan an alert out to all active Ops Staff), `workspace_read/write` (sandboxed per-run dir), `memory_read/write`, `lookup_agent_by_name` for handoffs, the NOC Monitor tools (`get_psp_health`, `get_transaction_window`, `detect_anomaly`, `raise_incident`), the Comms tools (`get_incident`, `draft_client_update`, `write_postmortem`, `compile_health_report`), and deterministic payments fixtures (`lookup_merchant`, `search_transactions`, `provider_status`).
+- `ops_roster.py` — pair/unpair/list helpers over the `ops_staff` table, shared by the Telegram poller and `broadcast_ops`.
 - `guardrails.py` — validators (max_words / forbid_substring / regex_must_match / regex_forbid). Renders to system prompt + raises `GuardrailViolation` from `validate_output` so Pydantic AI retries.
 - `conditions.py` — edge-condition evaluator (always / contains / regex / equals / iter_lt / iter_gte).
 - `cost.py` — `estimate_cost(model, p, c)` via `litellm.cost_per_token`; `extract_usage(usage_obj)` reads Pydantic AI's usage shape.
@@ -70,14 +73,13 @@ Next.js 15 App Router. Five pages:
 - `worker.py` — connects to the Temporal dev server, registers workflow + activities, runs as a long-lived asyncio task.
 
 **`channels/telegram_poller.py`** — long-polling loop via `getUpdates`. On each update:
-1. Look up `ChannelBinding`; auto-create one against the first non-template workflow if missing.
-2. Persist inbound message.
-3. If `binding.active_run_id` exists → `signal(inbound_message, …)` to that Temporal workflow.
-4. Else → start a new Temporal workflow run and store the new `active_run_id`.
+1. Commands: `/start` pairs the sender as Ops Staff (`ops_roster.pair_staff`), `/stop` unpairs, `/who` shows the roster, `/help`.
+2. Any other message auto-pairs the sender, persists the inbound `Message`, and routes it as a `inbound_message` signal to the most-recent in-flight run (human-in-the-loop). If no run is active, it just acknowledges.
+3. Outbound incident alerts come from agents calling `broadcast_ops`, not from the poller. (The poller no longer starts runs or uses `ChannelBinding`.)
 
-**`api/`** — REST routes (agents/workflows/runs/messages/bindings/settings) + WebSocket router. `settings_api.py` persists keys to the repo-root `.env` file so the BYOK form survives restarts.
+**`api/`** — REST routes (agents/workflows/runs/messages/ops-staff/settings) + WebSocket router. `settings_api.py` persists keys to the repo-root `.env` file so the BYOK form survives restarts.
 
-**`seeds/run.py`** — idempotent seed of payments-ops agents and two template workflows ("Merchant Payment Failure Triage", "Provider Incident Brief").
+**`seeds/run.py`** — idempotent seed of the four demo agents (NOC Monitor, Comms & Reporting, Incident Writer, Incident Critic) and three template workflows ("Incident Detection & Response", "Scheduled Daily Health Report", "Incident Brief Review"). Syncs agent config + refreshes template graphs on each run.
 
 ## Critical paths and how they’re tested
 

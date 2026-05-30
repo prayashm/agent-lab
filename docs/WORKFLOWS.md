@@ -1,128 +1,103 @@
 # Payments Ops Workflow Templates
 
-This repo ships two deterministic payments-company demo workflows. They are built for local demos: the agents use static in-repo mock data, OpenRouter-backed reasoning, Temporal orchestration, and Telegram signals for human-in-the-loop pauses. No real payment systems are contacted.
+This repo ships three deterministic payments-ops demo workflows. They run locally on static in-repo mock data, OpenRouter-backed reasoning, Temporal orchestration, and Telegram for human-in-the-loop and incident broadcast. No real payment systems are contacted.
+
+`make seed` loads them (idempotent). The seeded agent roster is: **NOC Monitor**, **Comms & Reporting**, **Incident Writer**, **Incident Critic**.
 
 ## Jobs To Be Done
 
-### Merchant Payment Failure Triage
+### Incident Detection & Response
 
-When a merchant or support teammate asks why payments are failing, classify the request, pull payment/provider evidence, answer safe FAQ questions from memory, and escalate high-impact cases to a human operator before the final response.
+The NOC Monitor scans PSP approval rates every cycle, raises an incident when a provider drops >20% below its baseline, and hands off asynchronously to Comms, which broadcasts the alert to all on-call Ops Staff over Telegram and handles their follow-up replies until the incident is resolved.
 
-Best for:
-- "Globo Bistro is seeing Pix failures in Brazil. What should we tell them?"
-- "What is the refund SLA for Pix?"
-- "A merchant is angry and threatening churn because card approvals dropped."
+### Scheduled Daily Health Report
 
-### Provider Incident Brief
+On a schedule, the NOC Monitor scans PSP health and Comms compiles a 24h digest and broadcasts it to on-call Ops Staff.
 
-When ops suspects a provider or payment-method degradation, gather deterministic provider status and transaction evidence, draft a short incident brief, run it through a critic loop, and produce a Telegram/internal-ready update.
+### Incident Brief Review
 
-Best for:
-- "Investigate PixHub BR Pix degradation and prepare an update."
-- "Is PayGateOne card processing in Brazil degraded?"
-- "Create an internal brief for PE bank-transfer maintenance impact."
+A writer ↔ critic feedback loop: the Incident Writer drafts an incident brief, the Incident Critic returns `APPROVED` or `REVISE: <reason>`, and the loop repeats (bounded by `max_iters`) until approved — then Comms broadcasts the brief.
 
 ## Mock Data Assumptions
 
 The demo fixtures live in `backend/app/runtime/payments_mock.py`.
 
-- Merchants: `Globo Bistro` (`mch_globo_bistro`, BR), `Andes Outfitters` (`mch_andes_outfitters`, CO), `Lima Luxe Travel` (`mch_lima_luxe`, PE).
-- Payment methods: card, Pix, wallet, bank transfer.
-- Providers: PixHub, PayGateOne, CardNet, BankTransferLatam, WalletLink.
-- Degraded cases are deterministic: PixHub BR Pix, PayGateOne BR cards, and BankTransferLatam PE bank transfer maintenance.
-- Healthy cases are deterministic: CardNet CO cards and WalletLink BR wallet.
+PSP health (what the NOC Monitor reads via `get_psp_health` / `get_transaction_window`):
 
-The payments tools return stable JSON-like dictionaries:
-- `lookup_merchant(merchant_id_or_name)` -> `{ok, merchant, recent_summary}`
-- `search_transactions(merchant_id, country?, payment_method?, status?, limit=10)` -> `{ok, transactions, aggregate}`
-- `provider_status(provider?, country?, payment_method?)` -> `{ok, provider, status, incidents, recommendation}`
+| PSP | baseline_rate | approval_rate | status |
+|---|---|---|---|
+| PSP_A | 91.0% | 91.4% | healthy |
+| **PSP_B** | **92.0%** | **61.2%** | **degraded (33% drop → incident)** |
+| PSP_C | 88.0% | 88.7% | healthy |
+
+So a fresh **Incident Detection & Response** run deterministically raises one incident on PSP_B.
+
+The file also contains merchant/provider fixtures (`Globo Bistro`, `PixHub`, etc.) backing the optional payments tools `lookup_merchant`, `search_transactions`, `provider_status` — available to any agent you build, though the seeded demos don't use them.
 
 ## Workflow Diagrams
 
-### Merchant Payment Failure Triage
+### Incident Detection & Response
 
 ```mermaid
 flowchart LR
-  T[Payment Triage] -->|FAQ| R[Merchant Responder]
-  T -->|PAYMENT_ISSUE| I[Payment Investigator]
-  T -->|ESCALATE| E[Ops Escalation<br/>wait_for_input]
-  I -->|NORMAL_IMPACT| R
-  I -->|HIGH_IMPACT| E
+  M[NOC Monitor] -->|output contains INCIDENT_RAISED| N[Comms: broadcast to ops staff]
+  M -.->|ALL_NOMINAL → no edge matches| X[clean stop]
+  N --> A[Await human reply<br/>wait_for_input]
+  A -->|reply contains '?'| A
+  A -->|reply contains 'resolved'| P[Comms: write postmortem]
 ```
 
 Agents:
-- `Payment Triage` returns only `PAYMENT_ISSUE`, `FAQ`, or `ESCALATE`.
-- `Payment Investigator` uses `lookup_merchant`, `search_transactions`, and `provider_status`, then labels impact as `HIGH_IMPACT` or `NORMAL_IMPACT`.
-- `Merchant Responder` uses `memory_read` for FAQs and strips internal labels from merchant-safe responses.
-- `Ops Escalation` has `wait_for_input=true`, so Temporal blocks until a human reply arrives by signal.
+- `NOC Monitor` calls `get_psp_health`, `detect_anomaly`, `raise_incident`; ends its reply with `INCIDENT_RAISED: <id>` or `ALL_NOMINAL`.
+- `Comms & Reporting` loads the incident, drafts an ops note, `broadcast_ops` to all paired staff, writes a postmortem.
+- The await node has `wait_for_input=true`, so Temporal blocks until an Ops Staff member replies (a signal from the Telegram poller).
 
-### Provider Incident Brief
+### Scheduled Daily Health Report
 
 ```mermaid
 flowchart LR
-  M[Provider Monitor] --> W[Incident Writer]
-  W --> C[Incident Critic]
-  C -->|APPROVED| P[Incident Publisher]
+  S[NOC Monitor: scheduled scan] --> R[Comms: compile_health_report + broadcast_ops]
+```
+
+### Incident Brief Review
+
+```mermaid
+flowchart LR
+  W[Incident Writer] --> C[Incident Critic]
   C -->|REVISE| W
+  C -->|APPROVED| P[Comms: broadcast brief]
 ```
 
 Agents:
-- `Provider Monitor` uses mock provider/payment data and optional web search.
-- `Incident Writer` creates a concise incident brief.
+- `Incident Writer` drafts a concise incident brief; revises against critic feedback.
 - `Incident Critic` returns only `APPROVED` or `REVISE: <reason>`.
-- `Incident Publisher` formats the approved brief for Telegram/internal sharing.
+- `Comms & Reporting` broadcasts the approved brief to on-call staff.
+
+## Telegram — Ops Staff
+
+Anyone who messages the bot is an on-call Ops Staff member (not a workflow trigger):
+
+- `/start` pairs the sender (row in `ops_staff`), `/stop` unpairs, `/who` shows the roster.
+- `broadcast_ops` fans an alert out to every active member; each delivery is mirrored in the **Ops Comms** page.
+- A normal reply routes as a human-in-the-loop Temporal signal to the most-recent in-flight run.
 
 ## Sample Runs
 
-Manual provider incident run:
+Trigger **Incident Detection & Response** from the UI (Run) or via the welcome banner. Expected: the monitor flags PSP_B, raises an incident, and Comms broadcasts something like:
 
 ```text
-Investigate PixHub BR Pix degradation for Globo Bistro and prepare a payments ops update.
+[OPS ALERT] PSP_B approval_rate degradation.
+Current: 61.2% vs baseline 92.0%. Severity: medium.
+Team is on it. Updates every 15 min or on resolution.
 ```
 
-Expected shape:
-
-```text
-[Payments Ops Update]
-Title: BR Pix degradation on PixHub
-Status: Degraded
-Impact: Intermittent failed or delayed Pix confirmations for Globo Bistro.
-Action: Retry failed Pix payments after 10 minutes and use wallet fallback where available.
-Next update: After provider timeout rate returns to baseline.
-```
-
-Telegram merchant triage run:
-
-```text
-Globo Bistro is seeing failed Pix payments in Brazil. Can we tell the merchant what is happening?
-```
-
-Expected shape:
-
-```text
-We are seeing intermittent Pix confirmation delays in Brazil. Please retry the affected Pix payments after about 10 minutes; wallet fallback is currently available where configured. We are monitoring the provider route and will update you once confirmations stabilize.
-```
-
-High-impact escalation sample:
-
-```text
-Globo Bistro has repeated Pix and card failures and needs approval before we send a status note.
-```
-
-Expected behavior: the workflow routes to `Ops Escalation`, pauses at the `wait_for_input` node, and resumes when Telegram or the API signals an inbound human reply.
+Then reply in Telegram (e.g. "what's the suspected cause?") to drive the HITL loop, and "resolved" to finish with a postmortem.
 
 ## Demo Notes
 
-Run locally:
-
 ```bash
-make dev
+make dev    # start everything locally
+make seed   # load/refresh the 4 agents + 3 templates (idempotent)
 ```
 
-Seed or re-seed:
-
-```bash
-make seed
-```
-
-The seeder is idempotent. It creates `Merchant Payment Failure Triage` and `Provider Incident Brief` when missing. It does not delete older generic templates from an existing local database, so a database that previously had `Research & Brief` or `Telegram Triage` may show those alongside the payments templates until you remove them manually or start with a fresh database.
+The seeder syncs the demo agents and refreshes the template graphs on each run; it never deletes user-created agents or workflows.

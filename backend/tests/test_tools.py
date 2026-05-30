@@ -99,6 +99,43 @@ async def test_send_telegram_returns_error_without_token():
     assert r["error"] == "telegram_not_configured"
 
 
+async def test_broadcast_ops_fans_out_to_active_staff():
+    """broadcast_ops sends to every active member and persists one outbound msg each."""
+    from sqlalchemy import select
+
+    from app.db.models import Message, OpsStaff
+
+    async with session_scope() as s:
+        s.add(OpsStaff(channel="telegram", chat_id="201", display_name="A", active=True))
+        s.add(OpsStaff(channel="telegram", chat_id="202", display_name="B", active=True))
+        s.add(OpsStaff(channel="telegram", chat_id="203", display_name="C", active=False))
+
+    fake_bot = AsyncMock()
+    fake_bot.send_message = AsyncMock(return_value=MagicMock(message_id=1))
+    with patch.object(tools, "_get_telegram_bot", return_value=fake_bot):
+        result = await tools.broadcast_ops("PSP_B degraded — investigating.")
+
+    assert result["ok"] is True
+    assert result["delivered"] == 2  # inactive member excluded
+    assert result["recipients"] == 2
+    assert fake_bot.send_message.await_count == 2
+
+    async with session_scope() as s:
+        sent = (
+            (await s.execute(select(Message).where(Message.chat_id.in_(["201", "202"]))))
+            .scalars()
+            .all()
+        )
+        assert len(sent) == 2
+        assert all(m.direction == "outbound" for m in sent)
+
+
+async def test_broadcast_ops_no_staff_is_soft_error():
+    result = await tools.broadcast_ops("nobody home")
+    assert result["ok"] is False
+    assert result["error"] == "no_ops_staff_paired"
+
+
 async def test_lookup_merchant_known_and_unknown():
     found = await tools.lookup_merchant("Globo Bistro")
     assert found["ok"] is True

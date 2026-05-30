@@ -18,7 +18,6 @@ import pytest
 import pytest_asyncio
 from sqlalchemy import select
 from temporalio import activity
-from temporalio.client import Client
 from temporalio.testing import WorkflowEnvironment
 from temporalio.worker import Worker
 
@@ -46,9 +45,7 @@ async def stub_run_agent_step(
 ) -> dict[str, Any]:
     queue = STUB_OUTPUTS.get(agent_id, [])
     output = queue.pop(0) if queue else f"echo:{prompt[:50]}"
-    await persist_event(
-        run_id, agent_id, "agent_start", {"input": prompt[:200]}
-    )
+    await persist_event(run_id, agent_id, "agent_start", {"input": prompt[:200]})
     await persist_event(
         run_id,
         agent_id,
@@ -159,7 +156,9 @@ async def test_linear_a_to_b(temporal_env: WorkflowEnvironment, patch_session):
                 {"id": "n_a", "agent_id": a, "label": "A"},
                 {"id": "n_b", "agent_id": b, "label": "B"},
             ],
-            "edges": [{"id": "e1", "source": "n_a", "target": "n_b", "condition": {"type": "always"}}],
+            "edges": [
+                {"id": "e1", "source": "n_a", "target": "n_b", "condition": {"type": "always"}}
+            ],
         }
     )
     run_id = await _make_run(wid)
@@ -205,8 +204,18 @@ async def test_conditional_branch(temporal_env, patch_session):
                 {"id": "n_esc", "agent_id": esc},
             ],
             "edges": [
-                {"id": "e1", "source": "n_t", "target": "n_faq", "condition": {"type": "contains", "value": "FAQ"}},
-                {"id": "e2", "source": "n_t", "target": "n_esc", "condition": {"type": "contains", "value": "ESCALATE"}},
+                {
+                    "id": "e1",
+                    "source": "n_t",
+                    "target": "n_faq",
+                    "condition": {"type": "contains", "value": "FAQ"},
+                },
+                {
+                    "id": "e2",
+                    "source": "n_t",
+                    "target": "n_esc",
+                    "condition": {"type": "contains", "value": "ESCALATE"},
+                },
             ],
         }
     )
@@ -244,8 +253,18 @@ async def test_feedback_loop_then_exit(temporal_env, patch_session):
             ],
             "edges": [
                 {"id": "e1", "source": "n_w", "target": "n_c", "condition": {"type": "always"}},
-                {"id": "e2", "source": "n_c", "target": "n_p", "condition": {"type": "contains", "value": "APPROVED"}},
-                {"id": "e3", "source": "n_c", "target": "n_w", "condition": {"type": "contains", "value": "REVISE"}},
+                {
+                    "id": "e2",
+                    "source": "n_c",
+                    "target": "n_p",
+                    "condition": {"type": "contains", "value": "APPROVED"},
+                },
+                {
+                    "id": "e3",
+                    "source": "n_c",
+                    "target": "n_w",
+                    "condition": {"type": "contains", "value": "REVISE"},
+                },
             ],
         }
     )

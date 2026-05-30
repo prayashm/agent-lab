@@ -40,8 +40,7 @@ async def test_welcome_run_banner_api_path(client, patch_session, monkeypatch):
     assert r.status_code == 200
     workflows = r.json()
     templates = [
-        w for w in workflows
-        if w["is_template"] and w["name"] == "Provider Incident Brief"
+        w for w in workflows if w["is_template"] and w["name"] == "Provider Incident Brief"
     ]
     assert len(templates) == 1, (
         "'Provider Incident Brief' template missing from /api/workflows — "

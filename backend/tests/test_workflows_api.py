@@ -76,5 +76,6 @@ async def test_delete_with_runs_cascades(client, workflow_payload, session_facto
     # Run is also gone
     async with session_factory() as s:
         from sqlalchemy import select
+
         remaining = (await s.execute(select(Run).where(Run.id == run_id))).scalar_one_or_none()
         assert remaining is None

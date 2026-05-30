@@ -30,10 +30,6 @@ def extract_usage(usage_obj: Any) -> tuple[int, int, int]:
         return 0, 0, 0
     # Pydantic AI usage exposes input_tokens / output_tokens / total_tokens
     p = getattr(usage_obj, "input_tokens", None) or getattr(usage_obj, "prompt_tokens", 0) or 0
-    c = (
-        getattr(usage_obj, "output_tokens", None)
-        or getattr(usage_obj, "completion_tokens", 0)
-        or 0
-    )
+    c = getattr(usage_obj, "output_tokens", None) or getattr(usage_obj, "completion_tokens", 0) or 0
     t = getattr(usage_obj, "total_tokens", None) or (p + c)
     return int(p), int(c), int(t)

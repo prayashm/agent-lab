@@ -9,6 +9,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 const TOOL_LABEL: Record<string, string> = {
   web_search: "🔎 web_search",
   send_telegram: "💬 send_telegram",
+  broadcast_ops: "📣 broadcast_ops",
   workspace_read: "📖 workspace_read",
   workspace_write: "✏️ workspace_write",
   memory_read: "🧠 memory_read",

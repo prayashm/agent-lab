@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 const ALL_TOOLS = [
   "web_search",
   "send_telegram",
+  "broadcast_ops",
   "workspace_read",
   "workspace_write",
   "memory_read",

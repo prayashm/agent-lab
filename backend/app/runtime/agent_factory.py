@@ -125,6 +125,13 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
                 return {"ok": False, "error": "no_chat_id", "message_id": None}
             return await tool_impls.send_telegram(cid, text)
 
+    if "broadcast_ops" in allow:
+
+        @agent.tool
+        async def broadcast_ops(ctx: RunContext[AgentDeps], text: str) -> dict[str, Any]:
+            """Broadcast an alert to every on-call Ops Staff member over Telegram."""
+            return await tool_impls.broadcast_ops(text, run_id=ctx.deps.run_id)
+
     if "workspace_read" in allow:
 
         @agent.tool
@@ -287,9 +294,7 @@ def build_agent(row: AgentModel) -> Agent[AgentDeps, str]:
     if "compile_health_report" in allow:
 
         @agent.tool
-        async def compile_health_report(
-            ctx: RunContext[AgentDeps], period: str = "24h"
-        ) -> str:
+        async def compile_health_report(ctx: RunContext[AgentDeps], period: str = "24h") -> str:
             """Compile a payment operations health report for the given period."""
             return await tool_impls.compile_health_report(period)
 

@@ -85,9 +85,8 @@ async def test_pydantic_ai_output_validator_exhausts_retries():
     agent = build_agent(row)
     test_model = TestModel(custom_output_text="X X X always X")
     deps = AgentDeps(run_id="r", agent_id=row.id, agent_name=row.name)
-    with pytest.raises((UnexpectedModelBehavior, ValueError)):
-        with agent.override(model=test_model):
-            await agent.run("go", deps=deps)
+    with pytest.raises((UnexpectedModelBehavior, ValueError)), agent.override(model=test_model):
+        await agent.run("go", deps=deps)
 
 
 def test_cost_cap_under_limit():

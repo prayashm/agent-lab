@@ -11,10 +11,11 @@ from sqlalchemy.ext.asyncio import (
 
 from app.config import get_settings
 
+
 def _normalize_database_url(url: str) -> str:
     """Rewrite Railway-style postgres:// URLs to the asyncpg scheme."""
     if url.startswith("postgres://"):
-        return "postgresql+asyncpg://" + url[len("postgres://"):]
+        return "postgresql+asyncpg://" + url[len("postgres://") :]
     if url.startswith("postgresql://") and "+asyncpg" not in url:
         return url.replace("postgresql://", "postgresql+asyncpg://", 1)
     return url

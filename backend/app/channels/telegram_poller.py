@@ -1,12 +1,17 @@
-"""Telegram bot poller.
+"""Telegram bot poller — Ops Staff pairing + HITL routing.
 
-When a user messages our bot, we:
-  1. Look up the `ChannelBinding` for (telegram, chat_id).
-  2. If a binding's `active_run_id` exists, signal that Run's workflow with the
-     incoming message (HITL continuation).
-  3. Otherwise, start a fresh Run on the bound workflow and pass the message as
-     initial input.
-  4. Persist the inbound message for the UI mirror.
+Model: anyone who messages the bot is an **Ops Staff Member**. Incidents raised
+by a publisher/Comms agent are broadcast to every paired member (see
+`tools.broadcast_ops`). This poller handles the inbound side:
+
+  /start  → pair the sender as ops staff (auto-pairs on any message too)
+  /stop   → unpair (stop receiving alerts)
+  /who    → roster status
+  /help   → command list
+
+Any other message from a paired member is routed as a human-in-the-loop reply
+to the most recent in-flight incident run (Temporal signal). If no incident is
+active, we acknowledge and tell them they're on call.
 """
 
 from __future__ import annotations
@@ -17,16 +22,119 @@ import logging
 from sqlalchemy import select
 
 from app.config import get_settings
-from app.db.models import ChannelBinding, Run
+from app.db.models import Run
 from app.db.session import session_scope
+from app.runtime import ops_roster
 from app.runtime.posthog_client import get_posthog
+from app.runtime.tools import send_telegram as send_telegram_impl
 from app.temporal_app.activities import persist_message
-from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
+from app.temporal_app.workflows import OrchestratorWorkflow
 
 log = logging.getLogger("agentlab.telegram")
 
 _task: asyncio.Task | None = None
+
+
+def _sender_names(msg: dict) -> tuple[str | None, str | None]:
+    frm = msg.get("from") or {}
+    first = frm.get("first_name") or ""
+    last = frm.get("last_name") or ""
+    display = (f"{first} {last}".strip()) or frm.get("username") or None
+    return display, frm.get("username")
+
+
+async def _reply(chat_id: str, text: str, *, run_id: str | None = None) -> None:
+    """Send an outbound Telegram message and mirror it into the Ops Comms feed."""
+    await send_telegram_impl(chat_id, text)
+    await persist_message(
+        run_id=run_id,
+        channel="telegram",
+        direction="outbound",
+        from_id=None,
+        to_id=chat_id,
+        chat_id=chat_id,
+        content=text,
+    )
+
+
+async def _active_incident_run() -> str | None:
+    """Most recent in-flight run — the one a human reply should continue."""
+    async with session_scope() as s:
+        run = (
+            await s.execute(
+                select(Run).where(Run.status == "running").order_by(Run.started_at.desc()).limit(1)
+            )
+        ).scalar_one_or_none()
+        return run.id if run else None
+
+
+async def _handle_command(
+    chat_id: str, command: str, display: str | None, username: str | None
+) -> bool:
+    """Handle a /command. Returns True if the message was a recognized command."""
+    cmd = command.split()[0].lstrip("/").lower()
+    cmd = cmd.split("@")[0]  # strip @botname suffix in group chats
+
+    if cmd == "start":
+        _staff, created = await ops_roster.pair_staff(
+            chat_id, display_name=display, username=username
+        )
+        count = await ops_roster.active_count()
+        who = f", {display}" if display else ""
+        await _reply(
+            chat_id,
+            (
+                f"✅ You're paired as Ops Staff{who}.\n\n"
+                f"You'll receive incident alerts here. {count} on call now.\n"
+                "Reply to an active incident to add notes. Send /stop to go off call, "
+                "/who to see the roster."
+            ),
+        )
+        ph = get_posthog()
+        if ph:
+            ph.capture(
+                "ops_staff_paired",
+                distinct_id=get_settings().posthog_distinct_id,
+                properties={"chat_id": chat_id, "new": created},
+            )
+        return True
+
+    if cmd == "stop":
+        removed = await ops_roster.unpair_staff(chat_id)
+        await _reply(
+            chat_id,
+            "🔕 You're off call and won't get incident alerts. Send /start to rejoin."
+            if removed
+            else "You weren't on the roster. Send /start to join.",
+        )
+        return True
+
+    if cmd in {"who", "status", "roster"}:
+        staff = await ops_roster.list_active_staff()
+        mine = any(m["chat_id"] == chat_id for m in staff)
+        roster = (
+            "\n".join(f"  • {m['display_name'] or m['chat_id']}" for m in staff) or "  (nobody)"
+        )
+        await _reply(
+            chat_id,
+            f"On-call Ops Staff ({len(staff)}):\n{roster}\n\n"
+            + ("You're on call. ✅" if mine else "You're not on call — send /start."),
+        )
+        return True
+
+    if cmd == "help":
+        await _reply(
+            chat_id,
+            "Ops Staff bot commands:\n"
+            "/start — go on call (receive incident alerts)\n"
+            "/stop — go off call\n"
+            "/who — show the on-call roster\n\n"
+            "When an incident is active, just reply here to add notes for the team.",
+        )
+        return True
+
+    return False
 
 
 async def _handle_update(update_dict: dict) -> None:
@@ -37,112 +145,54 @@ async def _handle_update(update_dict: dict) -> None:
     if not chat_id or not text:
         return
     chat_id_str = str(chat_id)
-    log.info("Telegram inbound from %s: %s", chat_id_str, text[:80])
+    display, username = _sender_names(msg)
+    log.info("Telegram inbound from %s (%s): %s", chat_id_str, display, text[:80])
 
-    async with session_scope() as s:
-        binding = (
-            await s.execute(
-                select(ChannelBinding).where(
-                    ChannelBinding.channel == "telegram",
-                    ChannelBinding.chat_id == chat_id_str,
-                )
-            )
-        ).scalar_one_or_none()
-        if binding is None:
-            # Auto-create a binding to the first non-template workflow if any.
-            from app.db.models import Workflow
+    # Commands
+    if text.lstrip().startswith("/"):
+        if await _handle_command(chat_id_str, text.strip(), display, username):
+            return
 
-            wf = (
-                await s.execute(
-                    select(Workflow).where(Workflow.is_template == False).limit(1)  # noqa: E712
-                )
-            ).scalar_one_or_none()
-            if wf is None:
-                wf = (await s.execute(select(Workflow).limit(1))).scalar_one_or_none()
-            if wf is None:
-                log.warning("No workflow available; dropping Telegram update")
-                return
-            binding = ChannelBinding(channel="telegram", chat_id=chat_id_str, workflow_id=wf.id)
-            s.add(binding)
-            await s.flush()
+    # Auto-pair anyone who talks to the bot; greet first-timers.
+    _staff, created = await ops_roster.pair_staff(
+        chat_id_str, display_name=display, username=username
+    )
+    if created:
+        await _handle_command(chat_id_str, "/start", display, username)
 
-        active_run_id = binding.active_run_id
-        workflow_id = binding.workflow_id
-
-    # Persist inbound message
+    # Route a normal message as a HITL reply to the active incident run.
+    run_id = await _active_incident_run()
     await persist_message(
-        run_id=active_run_id,
+        run_id=run_id,
         channel="telegram",
         direction="inbound",
         from_id=chat_id_str,
         to_id=None,
         chat_id=chat_id_str,
         content=text,
-        extra={"telegram_update_id": update_dict.get("update_id")},
+        extra={"telegram_update_id": update_dict.get("update_id"), "from": display},
     )
 
-    client = await get_temporal_client()
-    settings = get_settings()
-
-    if active_run_id:
-        # Signal the in-flight workflow
-        try:
-            handle = client.get_workflow_handle(workflow_id=f"run:{active_run_id}")
-            await handle.signal(
-                OrchestratorWorkflow.inbound_message, {"text": text, "chat_id": chat_id_str}
+    if run_id is None:
+        if not created:
+            await _reply(
+                chat_id_str,
+                "No incident is active right now — you're on call and I'll alert you when one is raised.",
             )
-            log.info("Signalled active run %s", active_run_id)
-            return
-        except Exception as e:  # noqa: BLE001
-            log.warning("Failed to signal active run %s: %s — starting new run", active_run_id, e)
+        return
 
-    # No active run — start a new one
-    import uuid
-
-    run_id = str(uuid.uuid4())
-    async with session_scope() as s:
-        run = Run(
-            id=run_id,
-            workflow_id=workflow_id,
-            status="pending",
-            input={"text": text, "chat_id": chat_id_str},
-            trigger="telegram",
-            temporal_workflow_id=f"run:{run_id}",
+    try:
+        client = await get_temporal_client()
+        handle = client.get_workflow_handle(workflow_id=f"run:{run_id}")
+        await handle.signal(
+            OrchestratorWorkflow.inbound_message,
+            {"text": text, "chat_id": chat_id_str, "from": display},
         )
-        s.add(run)
-        binding = (
-            await s.execute(
-                select(ChannelBinding).where(
-                    ChannelBinding.channel == "telegram",
-                    ChannelBinding.chat_id == chat_id_str,
-                )
-            )
-        ).scalar_one()
-        binding.active_run_id = run_id
-
-    await client.start_workflow(
-        OrchestratorWorkflow.run,
-        {
-            "run_id": run_id,
-            "workflow_id": workflow_id,
-            "input": text,
-            "chat_id": chat_id_str,
-        },
-        id=f"run:{run_id}",
-        task_queue=settings.temporal_task_queue,
-    )
-    ph = get_posthog()
-    if ph:
-        ph.capture(
-            "telegram_run_started",
-            distinct_id=settings.posthog_distinct_id,
-            properties={
-                "run_id": run_id,
-                "workflow_id": str(workflow_id),
-                "input_length": len(text),
-            },
-        )
-    log.info("Started Telegram-triggered run %s", run_id)
+        log.info("Routed reply from %s to active run %s", chat_id_str, run_id)
+        await _reply(chat_id_str, "📝 Noted — added to the active incident thread.", run_id=run_id)
+    except Exception as e:  # noqa: BLE001
+        log.warning("Failed to signal run %s: %s", run_id, e)
+        await _reply(chat_id_str, "Couldn't reach the active incident workflow — please retry.")
 
 
 async def _poll_loop() -> None:

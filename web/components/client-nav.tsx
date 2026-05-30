@@ -9,7 +9,7 @@ const NAV = [
   { href: "/agents", label: "Agents", Icon: Bot },
   { href: "/workflows", label: "Workflows", Icon: Workflow },
   { href: "/runs", label: "Activity", Icon: Activity },
-  { href: "/chat", label: "Chat", Icon: MessageSquare },
+  { href: "/chat", label: "Ops Comms", Icon: MessageSquare },
   { href: "/settings", label: "Settings", Icon: Settings },
 ];
 

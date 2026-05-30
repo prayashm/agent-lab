@@ -32,7 +32,9 @@ def _validate(payload: AgentCreate | AgentUpdate) -> None:
 
 @router.get("", response_model=list[AgentRead])
 async def list_agents(session: AsyncSession = Depends(get_session)) -> list[AgentModel]:
-    rows = (await session.execute(select(AgentModel).order_by(AgentModel.created_at))).scalars().all()
+    rows = (
+        (await session.execute(select(AgentModel).order_by(AgentModel.created_at))).scalars().all()
+    )
     return list(rows)
 
 

@@ -61,6 +61,8 @@ export const api = {
   },
   listBindings: () => request<Binding[]>("GET", "/api/bindings"),
   createBinding: (data: Partial<Binding>) => request<Binding>("POST", "/api/bindings", data),
+  listOpsStaff: (activeOnly = true) =>
+    request<OpsStaff[]>("GET", `/api/ops-staff?active_only=${activeOnly}`),
 
   // Inbox
   listInboxItems: (kind?: string) =>
@@ -188,6 +190,16 @@ export type Binding = {
   workflow_id: string;
   agent_id: string | null;
   active_run_id: string | null;
+};
+
+export type OpsStaff = {
+  id: number;
+  channel: string;
+  chat_id: string;
+  display_name: string | null;
+  username: string | null;
+  active: boolean;
+  paired_at: string;
 };
 
 export type Settings = {

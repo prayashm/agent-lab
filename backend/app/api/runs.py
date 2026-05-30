@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from datetime import timezone
+from datetime import UTC
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import delete, select
@@ -21,8 +21,8 @@ from app.config import get_settings
 from app.db.models import AgentMessage, Event, Incident, Message, Run, TokenUsage, Workflow
 from app.db.session import get_session
 from app.runtime.posthog_client import get_posthog
-from app.temporal_app.workflows import OrchestratorWorkflow
 from app.temporal_app.worker import get_temporal_client
+from app.temporal_app.workflows import OrchestratorWorkflow
 
 router = APIRouter(prefix="/api/runs", tags=["runs"])
 
@@ -39,9 +39,7 @@ async def list_runs(
 
 
 @router.post("", response_model=RunRead, status_code=201)
-async def start_run(
-    payload: RunStartRequest, session: AsyncSession = Depends(get_session)
-) -> Run:
+async def start_run(payload: RunStartRequest, session: AsyncSession = Depends(get_session)) -> Run:
     wf = (
         await session.execute(select(Workflow).where(Workflow.id == payload.workflow_id))
     ).scalar_one_or_none()
@@ -137,8 +135,8 @@ async def delete_run(run_id: str, session: AsyncSession = Depends(get_session)) 
 @router.delete("", status_code=200)
 async def clear_finished_runs(session: AsyncSession = Depends(get_session)) -> dict:
     run_ids = (
-        await session.execute(select(Run.id).where(Run.status.in_(_FINISHED)))
-    ).scalars().all()
+        (await session.execute(select(Run.id).where(Run.status.in_(_FINISHED)))).scalars().all()
+    )
     for rid in run_ids:
         await _delete_run_rows(rid, session)
     await session.commit()
@@ -157,14 +155,16 @@ async def list_events(
 
 
 @router.get("/{run_id}/messages", response_model=list[MessageRead])
-async def list_messages(
-    run_id: str, session: AsyncSession = Depends(get_session)
-) -> list[Message]:
+async def list_messages(run_id: str, session: AsyncSession = Depends(get_session)) -> list[Message]:
     rows = (
-        await session.execute(
-            select(Message).where(Message.run_id == run_id).order_by(Message.id)
+        (
+            await session.execute(
+                select(Message).where(Message.run_id == run_id).order_by(Message.id)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     return list(rows)
 
 
@@ -178,23 +178,26 @@ async def run_receipt(run_id: str, session: AsyncSession = Depends(get_session))
     ).scalar_one_or_none()
 
     events = (
-        await session.execute(
-            select(Event).where(Event.run_id == run_id).order_by(Event.id)
-        )
-    ).scalars().all()
+        (await session.execute(select(Event).where(Event.run_id == run_id).order_by(Event.id)))
+        .scalars()
+        .all()
+    )
 
     steps = sum(1 for e in events if e.kind == "agent_finish")
     tool_calls = sum(1 for e in events if e.kind == "tool_call")
     guardrails = sum(1 for e in events if e.kind == "guardrail_failed")
 
     token_rows = (
-        await session.execute(select(TokenUsage).where(TokenUsage.run_id == run_id))
-    ).scalars().all()
+        (await session.execute(select(TokenUsage).where(TokenUsage.run_id == run_id)))
+        .scalars()
+        .all()
+    )
     total_tokens = sum(r.total_tokens for r in token_rows)
     cost_usd = sum(r.cost_usd for r in token_rows)
 
     if run.output and run.output.get("final_output"):
         import re
+
         text = str(run.output["final_output"])
         # Strip markdown bold/italic and collapse whitespace to a single line
         text = re.sub(r"\*{1,2}([^*]+)\*{1,2}", r"\1", text)
@@ -215,8 +218,12 @@ async def run_receipt(run_id: str, session: AsyncSession = Depends(get_session))
 
     duration: int | None = None
     if run.finished_at and run.started_at:
-        s = run.started_at.replace(tzinfo=timezone.utc) if run.started_at.tzinfo is None else run.started_at
-        f = run.finished_at.replace(tzinfo=timezone.utc) if run.finished_at.tzinfo is None else run.finished_at
+        s = run.started_at.replace(tzinfo=UTC) if run.started_at.tzinfo is None else run.started_at
+        f = (
+            run.finished_at.replace(tzinfo=UTC)
+            if run.finished_at.tzinfo is None
+            else run.finished_at
+        )
         duration = int((f - s).total_seconds())
 
     return RunReceiptRead(
@@ -237,8 +244,10 @@ async def run_receipt(run_id: str, session: AsyncSession = Depends(get_session))
 @router.get("/{run_id}/tokens", response_model=TokenSummary)
 async def run_tokens(run_id: str, session: AsyncSession = Depends(get_session)) -> TokenSummary:
     rows = (
-        await session.execute(select(TokenUsage).where(TokenUsage.run_id == run_id))
-    ).scalars().all()
+        (await session.execute(select(TokenUsage).where(TokenUsage.run_id == run_id)))
+        .scalars()
+        .all()
+    )
     per_agent: dict[str, dict] = defaultdict(
         lambda: {
             "run_id": run_id,

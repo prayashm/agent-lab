@@ -5,9 +5,8 @@ from __future__ import annotations
 import uuid
 
 import pytest
-from sqlalchemy import select
 
-from app.db.models import Run, TokenUsage, Workflow
+from app.db.models import Run, TokenUsage
 from app.db.session import session_scope
 
 pytestmark = pytest.mark.asyncio

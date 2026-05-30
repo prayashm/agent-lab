@@ -8,7 +8,7 @@ from unittest.mock import AsyncMock, patch
 import pytest
 from sqlalchemy import select
 
-from app.db.models import ChannelBinding, Message, Run, Workflow
+from app.db.models import Message, OpsStaff, Run, Workflow
 from app.db.session import session_scope
 
 pytestmark = pytest.mark.asyncio
@@ -57,50 +57,48 @@ async def test_persist_message_writes_and_publishes():
         assert rows[0].content == "hello world"
 
 
-async def test_telegram_inbound_starts_new_run():
-    """Simulate a Telegram update with no active binding — poller should
-    create a binding, persist the inbound message, and start a Temporal workflow."""
+async def test_telegram_start_pairs_ops_staff():
+    """`/start` registers the sender as an active Ops Staff member."""
     from app.channels import telegram_poller
 
-    # Create a workflow that the poller will bind to.
-    async with session_scope() as s:
-        wid = str(uuid.uuid4())
-        s.add(
-            Workflow(id=wid, name=f"wf-{wid[:6]}", graph={"entry": "n", "nodes": [], "edges": []})
-        )
-
-    mock_client = AsyncMock()
-    mock_client.start_workflow = AsyncMock()
-
-    with patch("app.channels.telegram_poller.get_temporal_client", return_value=mock_client):
-        await telegram_poller._handle_update(
-            {
-                "update_id": 1,
-                "message": {"chat": {"id": 999}, "text": "hello bot"},
-            }
-        )
+    await telegram_poller._handle_update(
+        {
+            "update_id": 1,
+            "message": {
+                "chat": {"id": 999},
+                "from": {"first_name": "Dana", "username": "dana_ops"},
+                "text": "/start",
+            },
+        }
+    )
 
     async with session_scope() as s:
-        bindings = (
-            (await s.execute(select(ChannelBinding).where(ChannelBinding.chat_id == "999")))
-            .scalars()
-            .all()
-        )
-        assert len(bindings) == 1
-        assert bindings[0].active_run_id is not None
+        staff = (await s.execute(select(OpsStaff).where(OpsStaff.chat_id == "999"))).scalars().all()
+        assert len(staff) == 1
+        assert staff[0].active is True
+        assert staff[0].display_name == "Dana"
+        # A welcome reply is mirrored into the Ops Comms feed.
         msgs = (await s.execute(select(Message).where(Message.chat_id == "999"))).scalars().all()
-        assert any(m.content == "hello bot" and m.direction == "inbound" for m in msgs)
-
-    mock_client.start_workflow.assert_called_once()
-    args, kwargs = mock_client.start_workflow.call_args
-    payload = args[1] if len(args) > 1 else kwargs["arg"]
-    assert payload["chat_id"] == "999"
-    assert payload["input"] == "hello bot"
+        assert any(m.direction == "outbound" for m in msgs)
 
 
-async def test_telegram_inbound_signals_active_run():
-    """If a binding has an active_run_id, the poller signals that workflow
-    rather than starting a new one."""
+async def test_telegram_stop_unpairs_ops_staff():
+    from app.channels import telegram_poller
+
+    async with session_scope() as s:
+        s.add(OpsStaff(channel="telegram", chat_id="777", display_name="Sam", active=True))
+
+    await telegram_poller._handle_update(
+        {"update_id": 2, "message": {"chat": {"id": 777}, "text": "/stop"}}
+    )
+
+    async with session_scope() as s:
+        row = (await s.execute(select(OpsStaff).where(OpsStaff.chat_id == "777"))).scalar_one()
+        assert row.active is False
+
+
+async def test_telegram_inbound_routes_to_active_run():
+    """A normal message from a paired member signals the most recent running run."""
     from app.channels import telegram_poller
 
     async with session_scope() as s:
@@ -109,8 +107,7 @@ async def test_telegram_inbound_signals_active_run():
         s.add(Workflow(id=wid, name=f"wf-{wid[:6]}", graph={"nodes": [], "edges": []}))
         await s.flush()
         s.add(Run(id=rid, workflow_id=wid, status="running", input={}))
-        await s.flush()
-        s.add(ChannelBinding(channel="telegram", chat_id="888", workflow_id=wid, active_run_id=rid))
+        s.add(OpsStaff(channel="telegram", chat_id="888", display_name="Lee", active=True))
 
     mock_client = AsyncMock()
     mock_handle = AsyncMock()
@@ -118,11 +115,13 @@ async def test_telegram_inbound_signals_active_run():
 
     with patch("app.channels.telegram_poller.get_temporal_client", return_value=mock_client):
         await telegram_poller._handle_update(
-            {"update_id": 2, "message": {"chat": {"id": 888}, "text": "follow-up"}}
+            {"update_id": 3, "message": {"chat": {"id": 888}, "text": "any update?"}}
         )
 
     mock_handle.signal.assert_called_once()
-    assert mock_client.start_workflow.await_count == 0
+    async with session_scope() as s:
+        msgs = (await s.execute(select(Message).where(Message.chat_id == "888"))).scalars().all()
+        assert any(m.content == "any update?" and m.direction == "inbound" for m in msgs)
 
 
 async def test_send_telegram_tool_invokes_bot_client():

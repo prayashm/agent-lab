@@ -320,26 +320,34 @@ Procedure each cycle:
 3. If an anomaly is confirmed, call raise_incident with a precise detail object
    (psp, baseline rate, current rate, affected volume estimate). Do NOT speculate
    beyond the data. Do NOT contact customers — that is the Comms agent's job.
-4. If everything is healthy, state "all PSPs nominal" and stop. Be terse.
+4. If everything is healthy, stop. Be terse.
+
+Always end your reply with a status line on its own:
+- `INCIDENT_RAISED: <incident_id>` when you raised an incident (use the id
+  returned by raise_incident).
+- `ALL_NOMINAL` when every PSP is within normal parameters.
 
 Never fabricate metrics. If a tool fails, report the failure rather than guessing.
 """
 
 COMMS_SYSTEM_PROMPT = """\
 You are the Comms & Reporting agent for a payment operations team. You are triggered
-when the NOC Monitor raises an incident, or when a human messages you on Telegram.
+when the NOC Monitor raises an incident, or when an Ops Staff member replies on Telegram.
 
 On an incident.raised event:
 1. Call get_incident to load full detail.
 2. Call draft_client_update(audience="ops") for a clear, calm, factual status note:
    what's degraded, since when, estimated impact, and that the team is on it.
-3. send_telegram the note to the on-call human.
+3. broadcast_ops the note so every on-call Ops Staff member is alerted at once.
 4. Call write_postmortem with a short structured entry (timeline, suspected cause,
    recommended next action). Recommend — never apply — routing changes.
 
-When a human replies on Telegram, answer their follow-up using incident context and
-your tools. Keep messages chat-sized. Localize tone to the user. If asked something
-outside payment ops, say so politely.
+When an Ops Staff member replies, answer their follow-up using incident context and
+your tools, then broadcast_ops the update so the whole on-call team stays in sync.
+Keep messages chat-sized. If asked something outside payment ops, say so politely.
+
+For a scheduled health report: call compile_health_report, then broadcast_ops the
+digest to the on-call team.
 """
 
 NOC_MONITOR_SEED: dict[str, Any] = {
@@ -364,7 +372,13 @@ COMMS_SEED: dict[str, Any] = {
     "system_prompt": COMMS_SYSTEM_PROMPT,
     "model": MODEL,
     "temperature": 0.4,
-    "tools": ["get_incident", "draft_client_update", "write_postmortem", "send_telegram", "compile_health_report"],
+    "tools": [
+        "get_incident",
+        "draft_client_update",
+        "write_postmortem",
+        "broadcast_ops",
+        "compile_health_report",
+    ],
     "channels": ["telegram"],
     "memory_enabled": True,
     "guardrails": [
@@ -411,14 +425,14 @@ def _incident_detection_response_graph(agent_ids: dict[str, str]) -> dict[str, A
                 "n_monitor",
                 "n_comms_notify",
                 "incident raised",
-                {"type": "contains", "value": "incident_id"},
+                {"type": "contains", "value": "INCIDENT_RAISED"},
             ),
             _edge(
                 "i2",
                 "n_monitor",
                 "n_monitor",  # loop back if nothing found — end via max_iters
                 "all nominal",
-                {"type": "contains", "value": "nominal"},
+                {"type": "contains", "value": "ALL_NOMINAL"},
             ),
             _edge("i3", "n_comms_notify", "n_await_human", "notify sent"),
             _edge(
@@ -492,9 +506,13 @@ async def seed() -> None:
                 await s.flush()
                 log.info("Seeded agent: %s", spec["name"])
             else:
-                if row.model != spec["model"]:
-                    log.info("Updating model for %s: %s -> %s", row.name, row.model, spec["model"])
-                    row.model = spec["model"]
+                # Keep demo-critical fields in sync with the seed source of truth so
+                # re-seeding picks up tool/prompt changes (e.g. send_telegram → broadcast_ops).
+                for field in ("model", "system_prompt", "tools", "guardrails", "channels"):
+                    new_val = spec.get(field)
+                    if new_val is not None and getattr(row, field) != new_val:
+                        log.info("Syncing %s.%s from seed", row.name, field)
+                        setattr(row, field, new_val)
             ids[spec["name"]] = row.id
 
         templates = [
@@ -526,6 +544,12 @@ async def seed() -> None:
             if existing is None:
                 s.add(Workflow(name=name, description=desc, graph=graph, is_template=True))
                 log.info("Seeded workflow template: %s", name)
+            elif existing.is_template and existing.graph != graph:
+                # Templates are system-owned demo definitions — keep their graphs
+                # current so edge/condition fixes land on re-seed.
+                log.info("Refreshing template graph: %s", name)
+                existing.graph = graph
+                existing.description = desc
 
         merchant_responder_id = ids["Merchant Responder"]
 

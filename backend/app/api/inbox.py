@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
@@ -14,10 +14,10 @@ router = APIRouter(prefix="/api/inbox", tags=["inbox"])
 
 
 def _running_label(run: Run) -> str:
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     started = run.started_at
     if started.tzinfo is None:
-        started = started.replace(tzinfo=timezone.utc)
+        started = started.replace(tzinfo=UTC)
     minutes = int((now - started).total_seconds() / 60)
     if minutes < 1:
         return "just now"
@@ -32,7 +32,7 @@ async def list_inbox_items(
     session: AsyncSession = Depends(get_session),
 ) -> list[InboxItemRead]:
     items: list[InboxItemRead] = []
-    cutoff = datetime.now(timezone.utc) - timedelta(days=7)
+    cutoff = datetime.now(UTC) - timedelta(days=7)
 
     # "broke" — failed runs in the last 7 days
     for run, wf in (
@@ -61,7 +61,7 @@ async def list_inbox_items(
         )
 
     # "has_question" — runs that have been running for >2 min (proxy for waiting on input)
-    wait_threshold = datetime.now(timezone.utc) - timedelta(minutes=2)
+    wait_threshold = datetime.now(UTC) - timedelta(minutes=2)
     for run, wf in (
         await session.execute(
             select(Run, Workflow)

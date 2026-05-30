@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Annotated, Any
 
 from pydantic import BaseModel, BeforeValidator, Field
@@ -10,8 +10,8 @@ def _ensure_utc(v: datetime | None) -> datetime | None:
     if v is None:
         return v
     if v.tzinfo is None:
-        return v.replace(tzinfo=timezone.utc)
-    return v.astimezone(timezone.utc)
+        return v.replace(tzinfo=UTC)
+    return v.astimezone(UTC)
 
 
 UTCDatetime = Annotated[datetime, BeforeValidator(_ensure_utc)]
@@ -20,6 +20,7 @@ UTCDatetime = Annotated[datetime, BeforeValidator(_ensure_utc)]
 KNOWN_TOOLS = [
     "web_search",
     "send_telegram",
+    "broadcast_ops",
     "workspace_read",
     "workspace_write",
     "memory_read",
@@ -188,6 +189,18 @@ class ChannelBindingCreate(BaseModel):
     chat_id: str
     workflow_id: str
     agent_id: str | None = None
+
+
+class OpsStaffRead(BaseModel):
+    id: int
+    channel: str
+    chat_id: str
+    display_name: str | None
+    username: str | None
+    active: bool
+    paired_at: UTCDatetime
+
+    model_config = {"from_attributes": True}
 
 
 class SettingsRead(BaseModel):

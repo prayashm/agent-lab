@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from sqlalchemy import JSON, TIMESTAMP, ForeignKey, String, Text, func
@@ -16,7 +16,7 @@ def _uuid() -> str:
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 class Base(DeclarativeBase):
@@ -79,7 +79,9 @@ class Run(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
     workflow_id: Mapped[str] = mapped_column(ForeignKey("workflows.id"))
     workflow: Mapped[Workflow] = relationship()
-    status: Mapped[str] = mapped_column(String, default="pending")  # pending|running|completed|failed|cancelled
+    status: Mapped[str] = mapped_column(
+        String, default="pending"
+    )  # pending|running|completed|failed|cancelled
     input: Mapped[dict[str, Any]] = mapped_column(JSON, default=dict)
     output: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
@@ -183,6 +185,25 @@ class ChannelBinding(Base):
     agent_id: Mapped[str | None] = mapped_column(String, nullable=True)
     active_run_id: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
+
+
+class OpsStaff(Base):
+    """A paired on-call operator reachable over a channel (Telegram).
+
+    Anyone who messages the bot is registered here. Incident broadcasts fan out
+    to every row with active=True. Pairing/unpairing is driven by /start and
+    /stop commands in the Telegram poller.
+    """
+
+    __tablename__ = "ops_staff"
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    channel: Mapped[str] = mapped_column(String, index=True, default="telegram")
+    chat_id: Mapped[str] = mapped_column(String, index=True)
+    display_name: Mapped[str | None] = mapped_column(String, nullable=True)
+    username: Mapped[str | None] = mapped_column(String, nullable=True)
+    active: Mapped[bool] = mapped_column(default=True)
+    paired_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
 
 
 class Incident(Base):

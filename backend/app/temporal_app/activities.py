@@ -175,7 +175,7 @@ async def run_agent_step(
     full_prompt = prompt
     if history_messages:
         prior = "\n\n".join(
-            f"[{m.get('from','?')}]: {m.get('content','')}" for m in history_messages
+            f"[{m.get('from', '?')}]: {m.get('content', '')}" for m in history_messages
         )
         full_prompt = f"{prior}\n\n[user]: {prompt}"
 

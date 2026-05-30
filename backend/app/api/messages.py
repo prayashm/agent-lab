@@ -9,8 +9,9 @@ from app.api.schemas import (
     ChannelBindingCreate,
     ChannelBindingRead,
     MessageRead,
+    OpsStaffRead,
 )
-from app.db.models import AgentMessage, ChannelBinding, Message
+from app.db.models import AgentMessage, ChannelBinding, Message, OpsStaff
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api", tags=["messages"])
@@ -47,6 +48,19 @@ async def create_binding(
     await session.commit()
     await session.refresh(row)
     return row
+
+
+@router.get("/ops-staff", response_model=list[OpsStaffRead])
+async def list_ops_staff(
+    active_only: bool = True,
+    session: AsyncSession = Depends(get_session),
+) -> list[OpsStaff]:
+    """List paired Ops Staff members. Incident broadcasts fan out to active ones."""
+    q = select(OpsStaff).order_by(OpsStaff.paired_at.asc())
+    if active_only:
+        q = q.where(OpsStaff.active == True)  # noqa: E712
+    rows = (await session.execute(q)).scalars().all()
+    return list(rows)
 
 
 @router.get("/agent-messages", response_model=list[AgentMessageRead])

@@ -20,7 +20,6 @@ from app.temporal_app.activities import (
 )
 from app.temporal_app.workflows import OrchestratorWorkflow
 
-
 _client: Client | None = None
 _worker_task: asyncio.Task | None = None
 

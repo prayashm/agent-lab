@@ -79,7 +79,7 @@ A FastAPI process embeds both a Temporal worker and a Telegram poller as backgro
 - Guardrails registered as `@agent.output_validator`; violations raise `GuardrailViolation` → Pydantic AI retries automatically.
 - `AgentDeps(run_id, agent_id, agent_name, session)` injected into every tool call.
 
-**Telegram path:** poller receives update → looks up `ChannelBinding` → if `active_run_id` exists, signals that workflow; otherwise starts a new one.
+**Telegram path (Ops Staff model):** anyone who messages the bot is an on-call Ops Staff member. `/start` pairs them (rows in `ops_staff`), `/stop` unpairs, `/who` shows the roster. A publisher/Comms agent calls the `broadcast_ops` tool to fan an incident alert out to *every active* member. A normal inbound message from a paired member is routed as a human-in-the-loop reply (Temporal signal) to the most recent in-flight run; if none is active, the poller just acknowledges. The poller no longer starts runs or uses `ChannelBinding` for routing.
 
 ## Key constraints
 

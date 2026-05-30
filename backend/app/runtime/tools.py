@@ -118,6 +118,50 @@ async def send_telegram(chat_id: str | int, text: str) -> dict[str, Any]:
     return {"ok": True, "message_id": msg.message_id}
 
 
+# ---------- broadcast_ops ----------
+
+
+async def broadcast_ops(text: str, run_id: str | None = None) -> dict[str, Any]:
+    """Broadcast a message to every active Ops Staff member over Telegram.
+
+    Each delivery is persisted as an outbound Message so the Ops Comms feed
+    mirrors what staff received. Returns delivery stats.
+    """
+    from app.runtime.ops_roster import list_active_staff
+    from app.temporal_app.activities import persist_message
+
+    staff = await list_active_staff("telegram")
+    if not staff:
+        return {"ok": False, "error": "no_ops_staff_paired", "delivered": 0, "recipients": 0}
+
+    delivered = 0
+    failures: list[str] = []
+    for member in staff:
+        chat_id = member["chat_id"]
+        result = await send_telegram(chat_id, text)
+        if result.get("ok"):
+            delivered += 1
+            await persist_message(
+                run_id=run_id,
+                channel="telegram",
+                direction="outbound",
+                from_id=None,
+                to_id=member.get("display_name") or chat_id,
+                chat_id=chat_id,
+                content=text,
+                extra={"broadcast": True},
+            )
+        else:
+            failures.append(f"{chat_id}:{result.get('error', 'send_failed')}")
+
+    return {
+        "ok": delivered > 0,
+        "delivered": delivered,
+        "recipients": len(staff),
+        "failures": failures,
+    }
+
+
 # ---------- workspace_read / workspace_write ----------
 
 
@@ -330,9 +374,7 @@ async def get_psp_health() -> list[dict[str, Any]]:
     return payments_mock.psp_health_list()
 
 
-async def detect_anomaly(
-    baseline: float, current: float, drop_pct: float = 20.0
-) -> dict[str, Any]:
+async def detect_anomaly(baseline: float, current: float, drop_pct: float = 20.0) -> dict[str, Any]:
     """Return {is_anomaly, severity, drop_pct_actual} given a rate drop threshold."""
     if baseline <= 0:
         return {"is_anomaly": False, "severity": None, "drop_pct_actual": 0.0}
@@ -346,7 +388,11 @@ async def detect_anomaly(
         severity = "medium"
     else:
         severity = "high"
-    return {"is_anomaly": is_anomaly, "severity": severity, "drop_pct_actual": round(actual_drop, 1)}
+    return {
+        "is_anomaly": is_anomaly,
+        "severity": severity,
+        "drop_pct_actual": round(actual_drop, 1),
+    }
 
 
 async def raise_incident(

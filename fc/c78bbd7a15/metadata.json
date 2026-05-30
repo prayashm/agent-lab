@@ -3,7 +3,7 @@
   "checkpoint_id": "fcc78bbd7a15",
   "strategy": "manual-commit",
   "branch": "main",
-  "checkpoints_count": 4,
+  "checkpoints_count": 6,
   "files_touched": [
     "AGENTS.md",
     "backend/app/api/agents.py",
@@ -16,6 +16,7 @@
     "backend/app/db/session.py",
     "backend/app/runtime/agent_factory.py",
     "backend/app/runtime/cost.py",
+    "backend/app/runtime/ops_roster.py",
     "backend/app/runtime/tools.py",
     "backend/app/seeds/run.py",
     "backend/app/temporal_app/activities.py",
@@ -46,13 +47,19 @@
       "transcript": "/fc/c78bbd7a15/1/full.jsonl",
       "content_hash": "/fc/c78bbd7a15/1/content_hash.txt",
       "prompt": "/fc/c78bbd7a15/1/prompt.txt"
+    },
+    {
+      "metadata": "/fc/c78bbd7a15/2/metadata.json",
+      "transcript": "/fc/c78bbd7a15/2/full.jsonl",
+      "content_hash": "/fc/c78bbd7a15/2/content_hash.txt",
+      "prompt": "/fc/c78bbd7a15/2/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 164201,
-    "cache_creation_tokens": 801139,
-    "cache_read_tokens": 17979803,
-    "output_tokens": 99489,
-    "api_call_count": 194
+    "input_tokens": 192852,
+    "cache_creation_tokens": 1149105,
+    "cache_read_tokens": 32095367,
+    "output_tokens": 154274,
+    "api_call_count": 309
   }
 }

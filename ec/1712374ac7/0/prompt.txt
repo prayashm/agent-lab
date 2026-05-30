@@ -40,3 +40,9 @@ someone can only see the API KEY in js bundle if they already have AUTH_PASSWORD
 I am fine with this now.
 
 Please read up @docs-internal/challenge.pdf and see if anything is missing
+
+---
+
+Thats okay. Let there be 4 agent, 3 workflows. 
+
+If there anything else outdated? Present in any md files but not implemented and not required any challenge pdf? We should clean them up.

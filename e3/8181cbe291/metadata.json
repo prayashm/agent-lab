@@ -3,7 +3,7 @@
   "checkpoint_id": "e38181cbe291",
   "strategy": "manual-commit",
   "branch": "feat/noc-monitor-comms-agents",
-  "checkpoints_count": 3,
+  "checkpoints_count": 2,
   "files_touched": [
     "backend/app/api/messages.py",
     "backend/app/api/schemas.py",
@@ -23,31 +23,13 @@
       "transcript": "/e3/8181cbe291/0/full.jsonl",
       "content_hash": "/e3/8181cbe291/0/content_hash.txt",
       "prompt": "/e3/8181cbe291/0/prompt.txt"
-    },
-    {
-      "metadata": "/e3/8181cbe291/1/metadata.json",
-      "transcript": "/e3/8181cbe291/1/full.jsonl",
-      "content_hash": "/e3/8181cbe291/1/content_hash.txt",
-      "prompt": "/e3/8181cbe291/1/prompt.txt"
     }
   ],
   "token_usage": {
-    "input_tokens": 100,
-    "cache_creation_tokens": 246278,
-    "cache_read_tokens": 7002374,
-    "output_tokens": 48996,
-    "api_call_count": 86
-  },
-  "combined_attribution": {
-    "calculated_at": "2026-05-30T13:05:38.308235Z",
-    "agent_lines": 715,
-    "agent_removed": 7,
-    "human_added": 0,
-    "human_modified": 0,
-    "human_removed": 0,
-    "total_committed": 715,
-    "total_lines_changed": 722,
-    "agent_percentage": 100,
-    "metric_version": 2
+    "input_tokens": 22,
+    "cache_creation_tokens": 116950,
+    "cache_read_tokens": 607775,
+    "output_tokens": 5369,
+    "api_call_count": 14
   }
 }

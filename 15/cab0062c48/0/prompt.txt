@@ -34,3 +34,9 @@ Can we use the AUTH_PASSWORD for both Browser -> Web and Web -> API?
 ---
 
 someone can only see the API KEY in js bundle if they already have AUTH_PASSWORD?
+
+---
+
+I am fine with this now.
+
+Please read up @docs-internal/challenge.pdf and see if anything is missing

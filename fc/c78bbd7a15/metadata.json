@@ -1,0 +1,52 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "fcc78bbd7a15",
+  "strategy": "manual-commit",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "AGENTS.md",
+    "backend/app/api/agents.py",
+    "backend/app/api/inbox.py",
+    "backend/app/api/messages.py",
+    "backend/app/api/runs.py",
+    "backend/app/api/schemas.py",
+    "backend/app/channels/telegram_poller.py",
+    "backend/app/db/models.py",
+    "backend/app/db/session.py",
+    "backend/app/runtime/agent_factory.py",
+    "backend/app/runtime/cost.py",
+    "backend/app/runtime/tools.py",
+    "backend/app/seeds/run.py",
+    "backend/app/temporal_app/activities.py",
+    "backend/app/temporal_app/worker.py",
+    "backend/tests/test_guardrails.py",
+    "backend/tests/test_messaging.py",
+    "backend/tests/test_seeds.py",
+    "backend/tests/test_token_cost.py",
+    "backend/tests/test_tools.py",
+    "backend/tests/test_workflow_exec.py",
+    "backend/tests/test_workflows_api.py",
+    "web/app/agents/agent-form.tsx",
+    "web/app/agents/page.tsx",
+    "web/app/chat/page.tsx",
+    "web/components/client-nav.tsx",
+    "web/lib/api.ts",
+    "web/tsconfig.tsbuildinfo"
+  ],
+  "sessions": [
+    {
+      "metadata": "/fc/c78bbd7a15/0/metadata.json",
+      "transcript": "/fc/c78bbd7a15/0/full.jsonl",
+      "content_hash": "/fc/c78bbd7a15/0/content_hash.txt",
+      "prompt": "/fc/c78bbd7a15/0/prompt.txt"
+    }
+  ],
+  "token_usage": {
+    "input_tokens": 163210,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2541056,
+    "output_tokens": 8899,
+    "api_call_count": 40
+  }
+}

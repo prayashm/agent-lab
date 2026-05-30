@@ -1,0 +1,73 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "fcc78bbd7a15",
+  "session_id": "019e7a6e-3540-7fa0-b6fc-bcdacc8f7038",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-30T19:59:47.994783Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [
+    "AGENTS.md",
+    "backend/app/api/agents.py",
+    "backend/app/api/inbox.py",
+    "backend/app/api/messages.py",
+    "backend/app/api/runs.py",
+    "backend/app/api/schemas.py",
+    "backend/app/channels/telegram_poller.py",
+    "backend/app/db/models.py",
+    "backend/app/db/session.py",
+    "backend/app/runtime/agent_factory.py",
+    "backend/app/runtime/cost.py",
+    "backend/app/runtime/tools.py",
+    "backend/app/seeds/run.py",
+    "backend/app/temporal_app/activities.py",
+    "backend/app/temporal_app/worker.py",
+    "backend/tests/test_guardrails.py",
+    "backend/tests/test_messaging.py",
+    "backend/tests/test_seeds.py",
+    "backend/tests/test_token_cost.py",
+    "backend/tests/test_tools.py",
+    "backend/tests/test_workflow_exec.py",
+    "backend/tests/test_workflows_api.py",
+    "web/app/agents/agent-form.tsx",
+    "web/app/agents/page.tsx",
+    "web/app/chat/page.tsx",
+    "web/components/client-nav.tsx",
+    "web/lib/api.ts",
+    "web/tsconfig.tsbuildinfo"
+  ],
+  "agent": "Codex",
+  "model": "gpt-5.5",
+  "turn_id": "f394936ec757",
+  "token_usage": {
+    "input_tokens": 163210,
+    "cache_creation_tokens": 0,
+    "cache_read_tokens": 2541056,
+    "output_tokens": 8899,
+    "api_call_count": 40
+  },
+  "session_metrics": {
+    "turn_count": 3
+  },
+  "initial_attribution": {
+    "calculated_at": "2026-05-30T19:59:47.984497Z",
+    "agent_lines": 515,
+    "agent_removed": 242,
+    "human_added": 94,
+    "human_modified": 1,
+    "human_removed": 0,
+    "total_committed": 610,
+    "total_lines_changed": 852,
+    "agent_percentage": 88.84976525821597,
+    "metric_version": 2
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    }
+  ]
+}

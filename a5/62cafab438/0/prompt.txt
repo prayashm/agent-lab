@@ -72,4 +72,9 @@ does the home page have anything outdated right now?
 
 ---
 
-scrub any reference to agentlab in the repo - I don't want to leak their assignment when I make the repo public so that they can access it
+scrub any reference to Yuno in the repo - I don't want to leak their assignment when I make the repo public so that they can access it
+
+---
+
+go for B;
+also git remove the DEMO-SCRIPT from the repo - I would cover it in video recording, don't delete it from local - I would refer to it

@@ -274,6 +274,8 @@ Real PSP integrations (simulator only), WhatsApp/Slack (Telegram only; abstracte
 - Attach agent schedules to Temporal Schedules (plumbing is in the data model; needs a 50-line sync job in lifespan).
 - Add LangGraph as an alternative runtime backend (feature-flag per workflow).
 
+Product-level roadmap (approvals-as-conversation, team roster, hire-an-agent, etc.) lives in [`docs/FUTURE_WORKS.md`](docs/FUTURE_WORKS.md).
+
 ## License
 
 MIT.

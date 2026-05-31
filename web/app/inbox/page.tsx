@@ -91,8 +91,10 @@ function InboxCard({ item }: { item: InboxItem }) {
   const { Icon } = meta;
 
   return (
-    <div
-      className={`card border-l-4 ${meta.border} flex items-start gap-4 hover:border-r-ink-500 transition-colors`}
+    <Link
+      href={`/runs/${item.run_id}`}
+      title="View run history"
+      className={`card border-l-4 ${meta.border} flex items-start gap-4 hover:border-accent transition-colors group`}
     >
       <Icon
         size={18}
@@ -119,16 +121,12 @@ function InboxCard({ item }: { item: InboxItem }) {
       <div className="flex items-center gap-2 shrink-0">
         <span className={meta.pill}>{item.kind.replace("_", " ")}</span>
         <span className="text-[11px] text-ink-400">{timeAgo(item.created_at)}</span>
-        <Link
-          href={`/runs/${item.run_id}`}
-          className="btn-ghost text-xs"
-          title="View run"
-        >
+        <span className="btn-ghost text-xs text-ink-400 group-hover:text-accent">
           <ExternalLink size={12} />
           History
-        </Link>
+        </span>
       </div>
-    </div>
+    </Link>
   );
 }
 

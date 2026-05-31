@@ -302,7 +302,7 @@ export function AgentForm({
                   {d.guardrails.map((g, i) => (
                     <div key={i} className="flex items-center gap-2">
                       <select
-                        className="input w-44"
+                        className="input w-44! shrink-0"
                         value={g.kind}
                         onChange={(e) => {
                           const next = [...d.guardrails];
@@ -317,7 +317,7 @@ export function AgentForm({
                         ))}
                       </select>
                       <input
-                        className="input flex-1 font-mono text-xs"
+                        className="input flex-1 min-w-0 font-mono text-xs"
                         type={g.kind === "max_words" ? "number" : "text"}
                         min={g.kind === "max_words" ? 0 : undefined}
                         placeholder={g.kind === "max_words" ? "300" : "value"}

@@ -83,7 +83,7 @@ Anyone who messages the bot is an on-call Ops Staff member (not a workflow trigg
 
 ## Sample Runs
 
-Trigger **Incident Detection & Response** from the UI (Run) or via the welcome banner. Expected: the monitor flags PSP_B, raises an incident, and Comms broadcasts something like:
+Trigger **Incident Detection & Response** from the UI (the **Run** button). Expected: the monitor flags PSP_B, raises an incident, and Comms broadcasts something like:
 
 ```text
 [OPS ALERT] PSP_B approval_rate degradation.

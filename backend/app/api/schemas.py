@@ -173,24 +173,6 @@ class TokenSummary(BaseModel):
     totals: TokenUsageRead
 
 
-class ChannelBindingRead(BaseModel):
-    id: int
-    channel: str
-    chat_id: str
-    workflow_id: str
-    agent_id: str | None
-    active_run_id: str | None
-
-    model_config = {"from_attributes": True}
-
-
-class ChannelBindingCreate(BaseModel):
-    channel: str
-    chat_id: str
-    workflow_id: str
-    agent_id: str | None = None
-
-
 class OpsStaffRead(BaseModel):
     id: int
     channel: str

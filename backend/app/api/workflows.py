@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import WorkflowCreate, WorkflowRead, WorkflowUpdate
 from app.config import get_settings
-from app.db.models import ChannelBinding, Event, Message, Run, TokenUsage, Workflow
+from app.db.models import Event, Message, Run, TokenUsage, Workflow
 from app.db.session import get_session
 from app.runtime.posthog_client import get_posthog
 
@@ -94,7 +94,6 @@ async def delete_workflow(workflow_id: str, session: AsyncSession = Depends(get_
         await session.execute(delete(TokenUsage).where(TokenUsage.run_id.in_(run_ids)))
         await session.execute(delete(Message).where(Message.run_id.in_(run_ids)))
         await session.execute(delete(Run).where(Run.id.in_(run_ids)))
-    await session.execute(delete(ChannelBinding).where(ChannelBinding.workflow_id == workflow_id))
     await session.delete(row)
     await session.commit()
     ph = get_posthog()

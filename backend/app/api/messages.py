@@ -6,12 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.schemas import (
     AgentMessageRead,
-    ChannelBindingCreate,
-    ChannelBindingRead,
     MessageRead,
     OpsStaffRead,
 )
-from app.db.models import AgentMessage, ChannelBinding, Message, OpsStaff
+from app.db.models import AgentMessage, Message, OpsStaff
 from app.db.session import get_session
 
 router = APIRouter(prefix="/api", tags=["messages"])
@@ -31,23 +29,6 @@ async def list_messages(
         q = q.where(Message.channel == channel)
     rows = (await session.execute(q.limit(limit))).scalars().all()
     return list(reversed(rows))
-
-
-@router.get("/bindings", response_model=list[ChannelBindingRead])
-async def list_bindings(session: AsyncSession = Depends(get_session)) -> list[ChannelBinding]:
-    rows = (await session.execute(select(ChannelBinding))).scalars().all()
-    return list(rows)
-
-
-@router.post("/bindings", response_model=ChannelBindingRead, status_code=201)
-async def create_binding(
-    payload: ChannelBindingCreate, session: AsyncSession = Depends(get_session)
-) -> ChannelBinding:
-    row = ChannelBinding(**payload.model_dump())
-    session.add(row)
-    await session.commit()
-    await session.refresh(row)
-    return row
 
 
 @router.get("/ops-staff", response_model=list[OpsStaffRead])

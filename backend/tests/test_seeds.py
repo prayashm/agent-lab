@@ -21,20 +21,10 @@ TEMPLATE_NAMES = {
 }
 SEED_AGENT_NAMES = {"NOC Monitor", "Comms & Reporting", "Incident Writer", "Incident Critic"}
 
-# The demo input used by WelcomeRunBanner in web/components/welcome-run-banner.tsx
-_BANNER_DEMO_INPUT = (
-    "Scan all connected PSPs for approval-rate anomalies and raise an incident if any "
-    "provider has degraded beyond its baseline."
-)
 
-
-async def test_welcome_run_banner_api_path(client, patch_session, monkeypatch):
-    """Regression: WelcomeRunBanner calls GET /api/workflows then POST /api/runs.
-
-    Guards that seeding produces the "Incident Detection & Response" template, that
-    GET /api/workflows exposes it so the banner can find it by name, and that
-    POST /api/runs accepts the template id and creates a pending run.
-    """
+async def test_start_run_from_template_via_api(client, patch_session, monkeypatch):
+    """Seeding produces the showcase template, /api/workflows exposes it, and
+    POST /api/runs starts a run against it (the path the UI 'Run' button uses)."""
     from app.seeds.run import seed
 
     await seed()
@@ -45,10 +35,7 @@ async def test_welcome_run_banner_api_path(client, patch_session, monkeypatch):
     templates = [
         w for w in workflows if w["is_template"] and w["name"] == "Incident Detection & Response"
     ]
-    assert len(templates) == 1, (
-        "'Incident Detection & Response' template missing from /api/workflows — "
-        "banner will silently do nothing"
-    )
+    assert len(templates) == 1
     template_id = templates[0]["id"]
 
     mock_temporal = AsyncMock()
@@ -57,7 +44,7 @@ async def test_welcome_run_banner_api_path(client, patch_session, monkeypatch):
 
     r = await client.post(
         "/api/runs",
-        json={"workflow_id": template_id, "input": _BANNER_DEMO_INPUT},
+        json={"workflow_id": template_id, "input": "Run the incident scan now."},
     )
     assert r.status_code == 201, r.text
     run = r.json()

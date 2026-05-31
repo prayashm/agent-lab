@@ -170,23 +170,6 @@ class AppSetting(Base):
     )
 
 
-class ChannelBinding(Base):
-    """Maps an external channel chat (e.g., Telegram chat_id) to a workflow + entry agent.
-    Used by the Telegram poller to route inbound messages.
-    """
-
-    __tablename__ = "channel_bindings"
-
-    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
-    channel: Mapped[str] = mapped_column(String, index=True)
-    chat_id: Mapped[str] = mapped_column(String, index=True)
-    workflow_id: Mapped[str] = mapped_column(ForeignKey("workflows.id"))
-    # Optional override: pin the run to a specific agent ID. If null, use workflow entry.
-    agent_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    active_run_id: Mapped[str | None] = mapped_column(String, nullable=True)
-    created_at: Mapped[datetime] = mapped_column(_ts, default=_now, server_default=func.now())
-
-
 class OpsStaff(Base):
     """A paired on-call operator reachable over a channel (Telegram).
 

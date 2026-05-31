@@ -95,7 +95,7 @@ Next.js 15 App Router. Five pages:
 
 ## Async story
 
-The brief requires *agents to communicate asynchronously*. We satisfy this in two layers:
+The system is designed so that *agents communicate asynchronously*. This works in two layers:
 
 1. **Within a Run**, each node’s output flows to the next via Temporal Activities (durable, retryable, observable). Every transition emits an `agent_message` event so the UI shows the agent-to-agent envelope explicitly. Nodes marked `wait_for_input` block on `workflow.wait_condition(...)` until a `inbound_message` signal arrives — that is real async: a node may wait minutes or hours for the human reply.
 2. **Across Runs / processes**, the in-process EventBus + DB persistence is the minimal piece. For a multi-process deployment the natural swap is: Temporal signals stay the same; replace the EventBus with Redis pub/sub or NATS; replace the EventBus with Redis pub/sub or NATS + LISTEN/NOTIFY (or a streaming table). The architecture doesn’t change — only the substrate.
@@ -104,6 +104,6 @@ The brief requires *agents to communicate asynchronously*. We satisfy this in tw
 
 - **Pydantic AI** gives us typed Agents with first-class tool decorators, output validators (for guardrails), and dependency injection (we carry `AgentDeps(run_id, agent_id, agent_name)` into every tool call). It’s also Pydantic-v2 native, so it integrates seamlessly with FastAPI request/response models and SQLAlchemy column types.
 - **LiteLLM** gives us: BYOK with any of 100+ providers; provider-agnostic pricing tables (`cost_per_token`) used by our cost activity; consistent retries. We point Pydantic AI’s `OpenAIChatModel` at `OpenRouterProvider` for the actual HTTP call, and use LiteLLM only for cost computation — this keeps the call path simple while still earning the multi-provider story.
-- **Temporal** gives us durable workflow execution, declarative retries, time-skipping testing, and signal/wait primitives that map exactly onto inter-agent async messaging and human-in-the-loop pauses. We use the dev-server in this submission (`temporal server start-dev`); the same workflow code runs against a production cluster unchanged.
+- **Temporal** gives us durable workflow execution, declarative retries, time-skipping testing, and signal/wait primitives that map exactly onto inter-agent async messaging and human-in-the-loop pauses. We use the dev-server here (`temporal server start-dev`); the same workflow code runs against a production cluster unchanged.
 
 See `docs/EXTENDING.md` for how to add new workflow templates or messaging channels.

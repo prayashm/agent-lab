@@ -1,6 +1,6 @@
 # Agent Lab — AI Agent Orchestration Platform
 
-> agentlab AI Engineer Challenge submission.
+> A platform for building, configuring, and running collaborating AI agents on a durable runtime.
 
 A platform for building, configuring, and running AI agents that collaborate over a real durable runtime. The flagship demo is a **two-agent payment-ops loop**: a **NOC Monitor** agent detects PSP anomalies in a live transaction stream, then hands off **asynchronously** to a **Comms & Reporting** agent that summarizes the incident and **broadcasts it to every on-call Ops Staff member over Telegram**, then handles their follow-up replies (human-in-the-loop).
 

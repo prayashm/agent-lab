@@ -8,7 +8,7 @@ export default function Home() {
         {/* Hero */}
         <section>
           <div className="text-xs uppercase tracking-widest text-accent mb-3">
-            agentlab AI Challenge Submission
+            Multi-Agent Orchestration
           </div>
           <h1 className="text-4xl font-semibold tracking-tight mb-8">
             AI Agent Orchestration Platform

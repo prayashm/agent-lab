@@ -27,7 +27,7 @@ Open http://localhost:3000 in your browser.
 
 There are two ways to provide keys:
 
-### A. Via the UI (recommended for evaluators)
+### A. Via the UI (recommended)
 
 Open http://localhost:3000/settings and paste:
 

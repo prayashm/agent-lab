@@ -1,0 +1,50 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "70adce05a37b",
+  "session_id": "7b980acc-3f13-489f-90d4-b499be91ffd4",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-31T06:12:41.799227Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "a86dca61a818",
+  "token_usage": {
+    "input_tokens": 43029,
+    "cache_creation_tokens": 1700713,
+    "cache_read_tokens": 62002246,
+    "output_tokens": 194519,
+    "api_call_count": 273
+  },
+  "session_metrics": {
+    "turn_count": 9
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 310,
+      "user_lines_removed": 1,
+      "agent_lines_added": 186,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        "UX.md": 94,
+        "docs/plans/2026-05-27-001-feat-welcome-run-banner-plan.md": 116,
+        "memory/MEMORY.md": 3,
+        "memory/project_agent_labs_build_plan.md": 58,
+        "posthog-setup-report.md": 38,
+        "web/tsconfig.tsbuildinfo": 1
+      },
+      "user_removed_per_file": {
+        "web/tsconfig.tsbuildinfo": 1
+      }
+    }
+  ]
+}

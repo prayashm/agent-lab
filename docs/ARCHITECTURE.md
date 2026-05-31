@@ -30,11 +30,13 @@ flowchart LR
 ## Component responsibilities
 
 ### Web UI (`web/`)
-Next.js 15 App Router. Five pages:
-- `/agents` — list + modal form for agent CRUD covering every brief-listed dimension.
+Next.js 15 App Router. Pages:
+- `/` — landing page: capabilities + stack overview, links into the app.
+- `/inbox` — exception queue: items needing attention (needs-approval / has-question / broke) plus a "today's standup" digest of recent run receipts. Each card links to its run.
+- `/agents` — list + modal form for agent CRUD covering every configurable dimension.
 - `/workflows` + `/workflows/[id]` — React Flow visual builder with per-node and per-edge inspectors; conditions for branching and feedback loops; Save + Run buttons.
 - `/runs` + `/runs/[id]` — list with auto-refresh + live monitor that subscribes to `/ws/runs/{id}` for events; token + cost panel; message panel; final output.
-- `/chat` ("Ops Comms") — on-call Ops Staff roster (from `ops_staff`) + the alert thread broadcast to each member.
+- `/chat` ("Ops Comms") — on-call Ops Staff roster (from `ops_staff`) + the alert thread broadcast to each member, with clear-messages / clear-roster reset controls.
 - `/settings` — BYOK form for OpenRouter API key, Telegram bot token, default model.
 
 ### Backend (`backend/app/`)
@@ -77,7 +79,7 @@ Next.js 15 App Router. Five pages:
 2. Any other message auto-pairs the sender, persists the inbound `Message`, and routes it as a `inbound_message` signal to the most-recent in-flight run (human-in-the-loop). If no run is active, it just acknowledges.
 3. Outbound incident alerts come from agents calling `broadcast_ops`, not from the poller. (The poller no longer starts runs or uses `ChannelBinding`.)
 
-**`api/`** — REST routes (agents/workflows/runs/messages/ops-staff/settings) + WebSocket router. `settings_api.py` persists keys to the repo-root `.env` file so the BYOK form survives restarts.
+**`api/`** — REST routes (agents/workflows/runs/messages/ops-staff/inbox/settings, plus run receipts) + WebSocket router. `settings_api.py` persists keys to the repo-root `.env` file so the BYOK form survives restarts.
 
 **`seeds/run.py`** — idempotent seed of the four demo agents (NOC Monitor, Comms & Reporting, Incident Writer, Incident Critic) and three template workflows ("Incident Detection & Response", "Scheduled Daily Health Report", "Incident Brief Review"). Syncs agent config + refreshes template graphs on each run.
 

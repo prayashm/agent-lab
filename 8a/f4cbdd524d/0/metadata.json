@@ -1,0 +1,42 @@
+{
+  "cli_version": "0.6.2",
+  "checkpoint_id": "8af4cbdd524d",
+  "session_id": "7b980acc-3f13-489f-90d4-b499be91ffd4",
+  "strategy": "manual-commit",
+  "created_at": "2026-05-31T16:03:13.677794Z",
+  "branch": "main",
+  "checkpoints_count": 2,
+  "files_touched": [],
+  "agent": "Claude Code",
+  "model": "claude-sonnet-4-6",
+  "turn_id": "f6a010ca6d09",
+  "token_usage": {
+    "input_tokens": 50862,
+    "cache_creation_tokens": 2285281,
+    "cache_read_tokens": 97145544,
+    "output_tokens": 271963,
+    "api_call_count": 347
+  },
+  "session_metrics": {
+    "turn_count": 19
+  },
+  "prompt_attributions": [
+    {
+      "checkpoint_number": 2,
+      "user_lines_added": 0,
+      "user_lines_removed": 0,
+      "agent_lines_added": 0,
+      "agent_lines_removed": 0
+    },
+    {
+      "checkpoint_number": 3,
+      "user_lines_added": 38,
+      "user_lines_removed": 0,
+      "agent_lines_added": 17,
+      "agent_lines_removed": 0,
+      "user_added_per_file": {
+        "posthog-setup-report.md": 38
+      }
+    }
+  ]
+}

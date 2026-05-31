@@ -64,3 +64,8 @@ can you add a feature to clean up ops comms - so I demo a clean setup?
 ---
 
 in Inbox page, make click the message take to history instead of just clicking the history button
+
+---
+
+draft a demo script.md
+does the home page have anything outdated right now?

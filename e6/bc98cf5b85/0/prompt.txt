@@ -1,0 +1,71 @@
+okay to be honest, let's work on polishing things
+
+I need 2 end to end demos working well
+Telegram integration doesn't make sense right now
+- let's model that whosoever messages the TelegramBot is a Ops Staff Member - can we add a pairing mechanism?
+- so that whenever a publisher agent - sends an incident - it goes to all ops staff members
+
+---
+
+commit and push, we can test on agents.prayash.dev
+
+---
+
+opening the workflow templates takes a lot of time
+
+---
+
+it was cold problem, works fine now
+
+---
+
+going with DISABLE_SESION_REPLAY, okay back to the workflow run
+
+I ran the NOC workflow it just prints a bunch of PSP stuff in loop
+
+---
+
+What's the auth between UI and API?
+
+---
+
+Can we use the AUTH_PASSWORD for both Browser -> Web and Web -> API?
+
+---
+
+someone can only see the API KEY in js bundle if they already have AUTH_PASSWORD?
+
+---
+
+I am fine with this now.
+
+Please read up @docs-internal/challenge.pdf and see if anything is missing
+
+---
+
+Thats okay. Let there be 4 agent, 3 workflows. 
+
+If there anything else outdated? Present in any md files but not implemented and not required any challenge pdf? We should clean them up.
+
+---
+
+do still need the welcome banner feature?
+
+---
+
+did `railway ssh; python -m app.seeds.run` but it did output anything
+NEXT_PUBLIC...DISABLE_SESSION=true is set in railway env for web
+
+---
+
+railway re-triggers on env var change
+can you add a feature to clean up ops comms - so I demo a clean setup?
+
+---
+
+in Inbox page, make click the message take to history instead of just clicking the history button
+
+---
+
+draft a demo script.md
+does the home page have anything outdated right now?

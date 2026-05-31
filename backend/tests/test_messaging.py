@@ -173,3 +173,38 @@ async def test_message_history_endpoint(client):
     assert r.status_code == 200
     rows = r.json()
     assert [m["content"] for m in rows] == ["first", "second"]
+
+
+async def test_clear_messages_endpoint(client):
+    """Demo reset: DELETE /api/messages?channel=telegram wipes the feed."""
+    async with session_scope() as s:
+        s.add(Message(channel="telegram", direction="outbound", chat_id="42", content="alert"))
+        s.add(Message(channel="agent", direction="outbound", content="bus note"))
+
+    r = await client.delete("/api/messages?channel=telegram")
+    assert r.status_code == 200
+    assert r.json()["deleted"] == 1
+
+    async with session_scope() as s:
+        remaining = (await s.execute(select(Message))).scalars().all()
+        assert [m.channel for m in remaining] == ["agent"]  # non-telegram untouched
+
+
+async def test_clear_and_remove_ops_staff(client):
+    """Demo reset: remove one member, then clear the whole roster."""
+    async with session_scope() as s:
+        s.add(OpsStaff(channel="telegram", chat_id="1", display_name="A", active=True))
+        s.add(OpsStaff(channel="telegram", chat_id="2", display_name="B", active=True))
+
+    listed = (await client.get("/api/ops-staff")).json()
+    assert len(listed) == 2
+
+    one = listed[0]
+    r = await client.delete(f"/api/ops-staff/{one['id']}")
+    assert r.status_code == 204
+    assert len((await client.get("/api/ops-staff")).json()) == 1
+
+    r = await client.delete("/api/ops-staff")
+    assert r.status_code == 200
+    assert r.json()["deleted"] == 1
+    assert (await client.get("/api/ops-staff")).json() == []

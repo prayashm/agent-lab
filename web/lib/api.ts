@@ -59,8 +59,17 @@ export const api = {
     const s = qs.toString();
     return request<Message[]>("GET", `/api/messages${s ? `?${s}` : ""}`);
   },
+  clearMessages: (params?: { channel?: string; chat_id?: string }) => {
+    const qs = new URLSearchParams();
+    if (params?.channel) qs.set("channel", params.channel);
+    if (params?.chat_id) qs.set("chat_id", params.chat_id);
+    const s = qs.toString();
+    return request<{ deleted: number }>("DELETE", `/api/messages${s ? `?${s}` : ""}`);
+  },
   listOpsStaff: (activeOnly = true) =>
     request<OpsStaff[]>("GET", `/api/ops-staff?active_only=${activeOnly}`),
+  clearOpsStaff: () => request<{ deleted: number }>("DELETE", "/api/ops-staff"),
+  removeOpsStaff: (id: number) => request<void>("DELETE", `/api/ops-staff/${id}`),
 
   // Inbox
   listInboxItems: (kind?: string) =>

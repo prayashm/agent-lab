@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
-import { api, type Agent, type Event, type Message, type Run, type TokenSummary } from "@/lib/api";
+import { api, type Agent, type Message, type Run, type TokenSummary } from "@/lib/api";
 import { PageHeader } from "@/components/page-header";
 import { Ban, RefreshCw } from "lucide-react";
 
@@ -48,7 +48,12 @@ export default function RunDetail() {
   useEffect(() => {
     reload();
     const ws = new WebSocket(api.runStreamUrl(id));
-    ws.onopen = () => ws.send("hello");
+    // Reconcile on (re)connect: re-fetch once so any events emitted in the gap
+    // between the initial load and the WS subscription aren't missed.
+    ws.onopen = () => {
+      ws.send("hello");
+      reload();
+    };
     ws.onmessage = (m) => {
       try {
         const data = JSON.parse(m.data);
@@ -58,7 +63,10 @@ export default function RunDetail() {
           // Refresh messages on inbound/outbound chatter
           api.listRunMessages(id).then(setMessages);
         } else {
-          setEvents((e) => [...e, data]);
+          // Dedupe by event id (reconcile + live stream can overlap).
+          setEvents((e) =>
+            data.id != null && e.some((x) => x.id === data.id) ? e : [...e, data],
+          );
         }
         // Refresh token summary lazily
         if (data.kind === "agent_finish") {

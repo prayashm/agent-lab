@@ -171,6 +171,27 @@ async def run_agent_step(
     deps = AgentDeps(run_id=run_id, agent_id=row.id, agent_name=row.name, chat_id=chat_id)
     pyd_agent = build_agent(row)
 
+    # Stream tool calls to the Live Monitor as they happen (mid-step visibility),
+    # rather than only surfacing them bundled into the final agent_finish.
+    from pydantic_ai.messages import FunctionToolCallEvent
+
+    async def _stream_tool_calls(_ctx, events) -> None:
+        async for ev in events:
+            if isinstance(ev, FunctionToolCallEvent):
+                part = ev.part
+                args = getattr(part, "args", None)
+                if isinstance(args, str):
+                    args = args[:300]
+                try:
+                    await persist_event(
+                        run_id,
+                        agent_id,
+                        "tool_call",
+                        {"tool_name": getattr(part, "tool_name", ""), "args": args},
+                    )
+                except Exception:  # noqa: BLE001 — telemetry only, never break the run
+                    pass
+
     # Compose conversation: prior history (if any) + user prompt.
     full_prompt = prompt
     if history_messages:
@@ -182,7 +203,9 @@ async def run_agent_step(
     await persist_event(run_id, agent_id, "agent_start", {"input": full_prompt})
 
     try:
-        result = await pyd_agent.run(full_prompt, deps=deps)
+        result = await pyd_agent.run(
+            full_prompt, deps=deps, event_stream_handler=_stream_tool_calls
+        )
     except GuardrailViolation as e:
         await persist_event(run_id, agent_id, "guardrail_failed", {"error": str(e)})
         ph = get_posthog()

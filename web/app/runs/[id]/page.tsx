@@ -129,6 +129,12 @@ export default function RunDetail() {
                       ? `→ ${ev.payload?.to_node}: ${String(ev.payload?.content ?? "").slice(0, 160)}`
                       : ev.kind === "message"
                       ? `${ev.payload?.direction} ${ev.payload?.channel}: ${ev.payload?.content?.slice(0, 160)}`
+                      : ev.kind === "tool_call"
+                      ? `${ev.payload?.tool_name}(${(() => {
+                          const a = ev.payload?.args;
+                          const s = a == null ? "" : typeof a === "string" ? a : JSON.stringify(a);
+                          return s.slice(0, 120);
+                        })()})`
                       : JSON.stringify(ev.payload ?? {}).slice(0, 200)}
                   </span>
                 </div>

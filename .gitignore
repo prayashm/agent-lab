@@ -28,3 +28,6 @@ htmlcov/
 .temporal/
 .logs/
 docs-internal/
+
+# Local-only demo walkthrough (kept out of the repo)
+docs/DEMO-SCRIPT.md

@@ -94,8 +94,8 @@ export default function Home() {
                 detail: "LiteLLM pricing lookups; prompt/completion tokens recorded per step",
               },
               {
-                label: "Telegram Channel",
-                detail: "Long-polling poller signals active workflows or starts new ones",
+                label: "Telegram Ops Staff",
+                detail: "Pair on-call staff with /start; incidents broadcast to everyone, replies drive HITL",
               },
               {
                 label: "Multi-Agent Coordination",

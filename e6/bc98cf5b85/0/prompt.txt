@@ -69,3 +69,7 @@ in Inbox page, make click the message take to history instead of just clicking t
 
 draft a demo script.md
 does the home page have anything outdated right now?
+
+---
+
+scrub any reference to agentlab in the repo - I don't want to leak their assignment when I make the repo public so that they can access it
